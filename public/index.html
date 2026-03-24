@@ -2,61 +2,116 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>지리는 자산 운영</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
 <style>
   :root {
-    --primary: #4f46e5;
-    --primary-light: #818cf8;
     --income: #10b981;
     --expense: #ef4444;
     --savings: #3b82f6;
     --invest: #f59e0b;
     --transfer: #8b5cf6;
+    --primary: #4f46e5;
   }
+  * { -webkit-tap-highlight-color: transparent; }
   body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #f1f5f9; }
-  .nav-item { @apply flex flex-col items-center gap-1 p-2 rounded-xl cursor-pointer transition-all text-gray-400; }
-  .nav-item.active { @apply text-indigo-600 bg-indigo-50; }
-  .nav-item:hover { @apply text-indigo-500 bg-indigo-50; }
-  .card { @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4; }
-  .badge-income { @apply bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full; }
-  .badge-expense { @apply bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full; }
-  .badge-savings { @apply bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full; }
-  .badge-invest { @apply bg-amber-100 text-amber-700 text-xs px-2 py-0.5 rounded-full; }
-  .badge-transfer { @apply bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full; }
   .page { display: none; }
   .page.active { display: block; }
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; }
-  .modal-overlay.open { display: flex; align-items: flex-end; justify-content: center; }
-  .modal-box { background: white; border-radius: 1.5rem 1.5rem 0 0; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 1.5rem; }
-  input, select, textarea { @apply w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400; }
-  .btn-primary { @apply bg-indigo-600 text-white rounded-xl px-4 py-2.5 text-sm font-medium hover:bg-indigo-700 transition-colors; }
-  .btn-secondary { @apply bg-gray-100 text-gray-700 rounded-xl px-4 py-2.5 text-sm font-medium hover:bg-gray-200 transition-colors; }
-  .btn-danger { @apply bg-red-100 text-red-600 rounded-xl px-4 py-2.5 text-sm font-medium hover:bg-red-200 transition-colors; }
-  .type-btn { @apply px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-200 cursor-pointer transition-all; }
-  .type-btn.sel-수입 { background:#d1fae5; color:#065f46; border-color:#6ee7b7; }
-  .type-btn.sel-지출 { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
-  .type-btn.sel-저축 { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
-  .type-btn.sel-투자 { background:#fef3c7; color:#92400e; border-color:#fcd34d; }
-  .type-btn.sel-이체 { background:#ede9fe; color:#5b21b6; border-color:#c4b5fd; }
-  .progress-bar { height: 8px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
-  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
-  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: white; border-radius: 1.5rem 1.5rem 0 0; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; padding: 1.5rem; animation: slideUp 0.22s ease-out; }
+  .modal-center { border-radius: 1.5rem; max-height: 85vh; }
   @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  .modal-box { animation: slideUp 0.2s ease-out; }
-  .stat-card { @apply bg-white rounded-2xl p-4 shadow-sm border border-gray-100; }
-  .amount-positive { color: #10b981; }
-  .amount-negative { color: #ef4444; }
-  .tag-chip { @apply text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full; }
+  .card { background: white; border-radius: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #f0f0f0; padding: 1rem; }
+  input, select, textarea { width: 100%; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.6rem 0.75rem; font-size: 0.875rem; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129,140,248,0.25); }
+  .btn { padding: 0.6rem 1.1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; font-family: inherit; }
+  .btn-primary { background: #4f46e5; color: white; }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-secondary { background: #f1f5f9; color: #475569; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-danger { background: #fee2e2; color: #dc2626; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-success { background: #d1fae5; color: #059669; }
+  .type-btn { padding: 0.4rem 0.8rem; border-radius: 0.6rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+  .type-btn.sel-지출  { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
+  .type-btn.sel-수입  { background:#d1fae5; color:#065f46; border-color:#6ee7b7; }
+  .type-btn.sel-저축  { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+  .type-btn.sel-투자  { background:#fef3c7; color:#92400e; border-color:#fcd34d; }
+  .type-btn.sel-이체  { background:#ede9fe; color:#5b21b6; border-color:#c4b5fd; }
+  .type-btn.unsel { background:#f8fafc; color:#94a3b8; border-color:#e2e8f0; }
+  .badge { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.15rem 0.45rem; border-radius: 999px; }
+  .badge-지출  { background:#fee2e2; color:#991b1b; }
+  .badge-수입  { background:#d1fae5; color:#065f46; }
+  .badge-저축  { background:#dbeafe; color:#1e40af; }
+  .badge-투자  { background:#fef3c7; color:#92400e; }
+  .badge-이체  { background:#ede9fe; color:#5b21b6; }
+  .progress-bar { height: 6px; border-radius: 3px; background: #e5e7eb; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:0.5rem 0.3rem; border-radius:0.75rem; cursor:pointer; color:#94a3b8; font-size:0.65rem; font-weight:500; transition:all 0.15s; min-width:48px; }
+  .nav-item.active { color:#4f46e5; }
+  .nav-item i { font-size: 1.15rem; }
+  .fab { position: fixed; bottom: 5.5rem; right: 1.25rem; width: 3.25rem; height: 3.25rem; background: #4f46e5; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(79,70,229,0.45); z-index: 40; transition: transform 0.15s; }
+  .fab:hover { transform: scale(1.08); }
+  .tag-chip { display:inline-block; font-size:0.7rem; background:#f1f5f9; color:#64748b; padding:0.1rem 0.4rem; border-radius:999px; }
+  .amount-hide { filter: blur(6px); user-select: none; }
+  .search-bar { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem; }
+  .search-bar input { border: none; box-shadow: none; padding: 0.6rem 0; }
+  .search-bar input:focus { box-shadow: none; border-color: transparent; }
+  .pin-key { width: 72px; height: 56px; border-radius: 12px; background: white; border: 1px solid #e2e8f0; font-size: 1.25rem; font-weight: 600; cursor: pointer; transition: background 0.1s; display: flex; align-items: center; justify-content: center; }
+  .pin-key:hover { background: #f1f5f9; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; background: #e2e8f0; transition: background 0.2s; }
+  .pin-dot.filled { background: #4f46e5; }
+  .divider { height: 1px; background: #f0f4f8; margin: 0.5rem 0; }
+  .tooltip { position: relative; }
+  .tooltip:hover::after { content: attr(data-tip); position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 0.4rem; white-space: nowrap; z-index: 999; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll-x::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body class="min-h-screen pb-24">
 
+<!-- PIN 잠금 화면 -->
+<div id="pin-screen" class="fixed inset-0 bg-gray-900 z-[200] flex-col items-center justify-center hidden">
+  <div class="flex flex-col items-center gap-6 p-8">
+    <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mb-2">
+      <i class="fas fa-coins text-white text-2xl"></i>
+    </div>
+    <h2 class="text-white text-xl font-bold">지리는 자산 운영</h2>
+    <p class="text-gray-400 text-sm">PIN을 입력하세요</p>
+    <div class="flex gap-4" id="pin-dots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <p id="pin-error" class="text-red-400 text-sm hidden">잘못된 PIN입니다</p>
+    <div class="grid grid-cols-3 gap-3 mt-2">
+      <button class="pin-key" onclick="pinInput('1')">1</button>
+      <button class="pin-key" onclick="pinInput('2')">2</button>
+      <button class="pin-key" onclick="pinInput('3')">3</button>
+      <button class="pin-key" onclick="pinInput('4')">4</button>
+      <button class="pin-key" onclick="pinInput('5')">5</button>
+      <button class="pin-key" onclick="pinInput('6')">6</button>
+      <button class="pin-key" onclick="pinInput('7')">7</button>
+      <button class="pin-key" onclick="pinInput('8')">8</button>
+      <button class="pin-key" onclick="pinInput('9')">9</button>
+      <button class="pin-key" onclick="pinInput('')" style="opacity:0.3">
+        <i class="fas fa-times"></i>
+      </button>
+      <button class="pin-key" onclick="pinInput('0')">0</button>
+      <button class="pin-key" onclick="pinBackspace()">
+        <i class="fas fa-backspace text-base"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- 헤더 -->
-<header class="bg-white border-b border-gray-100 sticky top-0 z-40">
+<header class="bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
   <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <div class="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center">
@@ -65,15 +120,18 @@
       <span class="font-bold text-gray-900">지리는 자산</span>
     </div>
     <div class="flex items-center gap-2">
-      <input type="month" id="globalMonth" class="text-sm border-0 bg-gray-50 rounded-lg px-2 py-1 focus:ring-1" />
-      <button onclick="refreshCurrentPage()" class="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-lg hover:bg-gray-100">
-        <i class="fas fa-sync text-gray-500 text-sm"></i>
+      <input type="month" id="globalMonth" class="text-sm border border-gray-200 bg-gray-50 rounded-lg px-2 py-1" style="width:130px" />
+      <button onclick="toggleAmountHide()" id="hideBtn" class="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-lg hover:bg-gray-100 tooltip" data-tip="금액숨김">
+        <i class="fas fa-eye text-gray-500 text-sm"></i>
+      </button>
+      <button onclick="showPage('settings')" class="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-lg hover:bg-gray-100">
+        <i class="fas fa-cog text-gray-500 text-sm"></i>
       </button>
     </div>
   </div>
 </header>
 
-<!-- 메인 컨텐츠 -->
+<!-- 메인 -->
 <main class="max-w-lg mx-auto px-4 pt-4">
 
   <!-- 대시보드 -->
@@ -101,7 +159,7 @@
     <div id="dividend-content"></div>
   </section>
 
-  <!-- 예산/고정지출 -->
+  <!-- 예산 -->
   <section id="page-budget" class="page">
     <div id="budget-content"></div>
   </section>
@@ -113,106 +171,101 @@
 
 </main>
 
-<!-- 하단 네비게이션 -->
-<nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40 safe-area-pb">
-  <div class="max-w-lg mx-auto px-2 py-2 grid grid-cols-7 gap-1">
-    <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
-      <i class="fas fa-home text-lg"></i><span class="text-xs">홈</span>
+<!-- 하단 내비 -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40 shadow-up">
+  <div class="max-w-lg mx-auto px-2 py-1 flex justify-around">
+    <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
+      <i class="fas fa-home"></i><span>홈</span>
     </div>
-    <div class="nav-item" onclick="showPage('transactions')" data-page="transactions">
-      <i class="fas fa-list text-lg"></i><span class="text-xs">내역</span>
+    <div class="nav-item" id="nav-transactions" onclick="showPage('transactions')">
+      <i class="fas fa-list-ul"></i><span>내역</span>
     </div>
-    <div class="nav-item" onclick="showPage('assets')" data-page="assets">
-      <i class="fas fa-wallet text-lg"></i><span class="text-xs">자산</span>
+    <div class="nav-item" id="nav-assets" onclick="showPage('assets')">
+      <i class="fas fa-wallet"></i><span>자산</span>
     </div>
-    <div class="nav-item" onclick="showPage('invest')" data-page="invest">
-      <i class="fas fa-chart-line text-lg"></i><span class="text-xs">투자</span>
+    <div class="nav-item" id="nav-invest" onclick="showPage('invest')">
+      <i class="fas fa-chart-line"></i><span>투자</span>
     </div>
-    <div class="nav-item" onclick="showPage('dividend')" data-page="dividend">
-      <i class="fas fa-seedling text-lg"></i><span class="text-xs">배당</span>
+    <div class="nav-item" id="nav-dividend" onclick="showPage('dividend')">
+      <i class="fas fa-seedling"></i><span>배당</span>
     </div>
-    <div class="nav-item" onclick="showPage('budget')" data-page="budget">
-      <i class="fas fa-piggy-bank text-lg"></i><span class="text-xs">예산</span>
-    </div>
-    <div class="nav-item" onclick="showPage('settings')" data-page="settings">
-      <i class="fas fa-cog text-lg"></i><span class="text-xs">설정</span>
+    <div class="nav-item" id="nav-budget" onclick="showPage('budget')">
+      <i class="fas fa-piggy-bank"></i><span>예산</span>
     </div>
   </div>
 </nav>
 
-<!-- FAB 버튼 (빠른 입력) -->
-<button onclick="openAddTransaction()" class="fixed bottom-20 right-4 w-14 h-14 bg-indigo-600 text-white rounded-full shadow-lg flex items-center justify-center z-40 hover:bg-indigo-700 transition-all active:scale-95">
-  <i class="fas fa-plus text-xl"></i>
-</button>
+<!-- FAB 버튼 -->
+<div class="fab" onclick="openAddModal()">
+  <i class="fas fa-plus text-white text-xl"></i>
+</div>
 
-<!-- 거래 입력 모달 -->
-<div id="txModal" class="modal-overlay">
+<!-- 거래 추가/수정 모달 -->
+<div class="modal-overlay" id="txModal">
   <div class="modal-box">
     <div class="flex items-center justify-between mb-4">
       <h3 class="font-bold text-lg" id="txModalTitle">거래 추가</h3>
-      <button onclick="closeTxModal()" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600">
-        <i class="fas fa-times"></i>
+      <button onclick="closeModal('txModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center hover:bg-gray-200">
+        <i class="fas fa-times text-gray-500"></i>
       </button>
     </div>
-    
     <!-- 구분 선택 -->
-    <div class="flex gap-2 mb-4 overflow-x-auto scrollbar-hide pb-1">
-      <button class="type-btn sel-지출" onclick="selectType('지출')" data-type="지출">지출</button>
-      <button class="type-btn" onclick="selectType('수입')" data-type="수입">수입</button>
-      <button class="type-btn" onclick="selectType('저축')" data-type="저축">저축</button>
-      <button class="type-btn" onclick="selectType('투자')" data-type="투자">투자</button>
-      <button class="type-btn" onclick="selectType('이체')" data-type="이체">이체</button>
+    <div class="flex gap-2 mb-4 scroll-x pb-1">
+      <button class="type-btn sel-지출" id="tbtn-지출" onclick="setTxType('지출')">지출</button>
+      <button class="type-btn unsel" id="tbtn-수입" onclick="setTxType('수입')">수입</button>
+      <button class="type-btn unsel" id="tbtn-저축" onclick="setTxType('저축')">저축</button>
+      <button class="type-btn unsel" id="tbtn-투자" onclick="setTxType('투자')">투자</button>
+      <button class="type-btn unsel" id="tbtn-이체" onclick="setTxType('이체')">이체</button>
     </div>
-    
-    <!-- 금액 입력 -->
-    <div class="mb-3">
-      <label class="text-xs text-gray-500 mb-1 block">금액</label>
-      <div class="relative">
-        <input type="number" id="txAmount" placeholder="0" class="text-right text-xl font-bold pr-8" inputmode="numeric" />
-        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">원</span>
+    <!-- 최근 패턴 -->
+    <div id="recentPatterns" class="mb-3"></div>
+    <!-- 폼 -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="col-span-2">
+        <label class="text-xs font-medium text-gray-500 mb-1 block">날짜</label>
+        <input type="date" id="txDate" />
+      </div>
+      <div class="col-span-2">
+        <label class="text-xs font-medium text-gray-500 mb-1 block">카테고리</label>
+        <select id="txCategory"></select>
+      </div>
+      <div class="col-span-2">
+        <label class="text-xs font-medium text-gray-500 mb-1 block">내용</label>
+        <input type="text" id="txContent" placeholder="내용 입력" />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-gray-500 mb-1 block">금액 (원)</label>
+        <input type="number" id="txAmount" placeholder="0" />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-gray-500 mb-1 block">결제수단</label>
+        <select id="txPayment"><option value="">선택</option></select>
       </div>
     </div>
-    
-    <!-- 날짜 -->
-    <div class="mb-3">
-      <label class="text-xs text-gray-500 mb-1 block">날짜</label>
-      <input type="date" id="txDate" />
+    <!-- 이체 전용 -->
+    <div id="transferFields" class="hidden mt-3 grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-medium text-gray-500 mb-1 block">출금 계좌</label>
+        <select id="txFromAccount"><option value="">선택</option></select>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-gray-500 mb-1 block">입금 계좌</label>
+        <select id="txToAccount"><option value="">선택</option></select>
+      </div>
     </div>
-    
-    <!-- 카테고리 -->
-    <div class="mb-3">
-      <label class="text-xs text-gray-500 mb-1 block">카테고리</label>
-      <select id="txCategory"></select>
-    </div>
-    
-    <!-- 내용 -->
-    <div class="mb-3">
-      <label class="text-xs text-gray-500 mb-1 block">내용</label>
-      <input type="text" id="txContent" placeholder="내용 입력..." />
-    </div>
-    
-    <!-- 결제수단 -->
-    <div class="mb-3" id="txPmWrap">
-      <label class="text-xs text-gray-500 mb-1 block">결제수단</label>
-      <select id="txPaymentMethod">
-        <option value="">선택 안함</option>
-      </select>
-    </div>
-    
     <!-- 태그 -->
-    <div class="mb-3">
-      <label class="text-xs text-gray-500 mb-1 block">태그</label>
-      <div class="flex gap-2 flex-wrap" id="tagButtons">
-        <button class="tag-chip cursor-pointer hover:bg-indigo-100" onclick="toggleTag('#고정')">#고정</button>
-        <button class="tag-chip cursor-pointer hover:bg-indigo-100" onclick="toggleTag('#게임')">#게임</button>
-        <button class="tag-chip cursor-pointer hover:bg-indigo-100" onclick="toggleTag('#소비')">#소비</button>
-        <button class="tag-chip cursor-pointer hover:bg-indigo-100" onclick="toggleTag('#식비')">#식비</button>
+    <div class="mt-3">
+      <label class="text-xs font-medium text-gray-500 mb-1 block">태그</label>
+      <div class="flex gap-2 flex-wrap">
+        <label class="flex items-center gap-1 text-sm cursor-pointer"><input type="checkbox" value="#고정" class="tx-tag-cb rounded"> <span class="tag-chip">#고정</span></label>
+        <label class="flex items-center gap-1 text-sm cursor-pointer"><input type="checkbox" value="#게임" class="tx-tag-cb rounded"> <span class="tag-chip">#게임</span></label>
+        <label class="flex items-center gap-1 text-sm cursor-pointer"><input type="checkbox" value="#소비" class="tx-tag-cb rounded"> <span class="tag-chip">#소비</span></label>
+        <label class="flex items-center gap-1 text-sm cursor-pointer"><input type="checkbox" value="#식비" class="tx-tag-cb rounded"> <span class="tag-chip">#식비</span></label>
       </div>
     </div>
-    
     <!-- 상태 -->
-    <div class="mb-4">
-      <label class="text-xs text-gray-500 mb-1 block">상태</label>
+    <div class="mt-3">
+      <label class="text-xs font-medium text-gray-500 mb-1 block">상태</label>
       <select id="txStatus">
         <option value="확정">확정</option>
         <option value="정산대기">정산대기</option>
@@ -220,113 +273,1738 @@
         <option value="환불완료">환불완료</option>
       </select>
     </div>
-
-    <!-- 최근 거래 추천 -->
-    <div id="recentTxWrap" class="mb-4">
-      <p class="text-xs text-gray-400 mb-2">최근 패턴 복사</p>
-      <div id="recentTxList" class="flex gap-2 overflow-x-auto scrollbar-hide pb-1"></div>
+    <!-- 메모 -->
+    <div class="mt-3">
+      <label class="text-xs font-medium text-gray-500 mb-1 block">메모</label>
+      <textarea id="txNote" rows="2" placeholder="메모 (선택)"></textarea>
     </div>
-    
-    <!-- 저장 버튼 -->
-    <div class="flex gap-2">
-      <button onclick="closeTxModal()" class="btn-secondary flex-1">취소</button>
-      <button onclick="saveTx()" class="btn-primary flex-1" id="txSaveBtn">저장</button>
+    <input type="hidden" id="txId" />
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveTx()" class="btn btn-primary flex-1">저장</button>
+      <button id="deleteTxBtn" onclick="deleteTx()" class="btn btn-danger hidden">삭제</button>
+      <button onclick="closeModal('txModal')" class="btn btn-secondary">취소</button>
     </div>
-    
-    <input type="hidden" id="txId" value="">
-    <input type="hidden" id="txSelectedTag" value="">
-    <input type="hidden" id="txSelectedType" value="지출">
   </div>
 </div>
 
-<!-- 투자 종목 모달 -->
-<div id="invModal" class="modal-overlay">
+<!-- 투자 추가/수정 모달 -->
+<div class="modal-overlay" id="invModal">
   <div class="modal-box">
     <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg">종목 관리</h3>
-      <button onclick="closeInvModal()" class="w-8 h-8 flex items-center justify-center text-gray-400">
-        <i class="fas fa-times"></i>
+      <h3 class="font-bold text-lg" id="invModalTitle">종목 추가</h3>
+      <button onclick="closeModal('invModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
       </button>
     </div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">종목명</label><input type="text" id="invName" /></div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">유형</label>
-      <select id="invType">
-        <option>배당ETF</option><option>배당주</option><option>성장주</option>
-      </select>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">종목명</label><input type="text" id="invName" placeholder="e.g. SCHD" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">티커 (선택)</label><input type="text" id="invTicker" placeholder="e.g. SCHD" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">유형</label>
+        <select id="invType"><option>배당ETF</option><option>배당주</option><option>성장주</option><option>채권</option></select>
+      </div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">계좌</label>
+        <select id="invAccount"><option>ISA</option><option>일반</option><option>연금저축</option><option>CMA</option><option>IRP</option></select>
+      </div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">수량</label><input type="number" id="invQty" step="0.001" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">평균단가 (원)</label><input type="number" id="invAvg" /></div>
+      <div class="col-span-2">
+        <label class="text-xs font-medium text-gray-500 mb-1 block">현재가 (원)</label>
+        <div class="flex gap-2">
+          <input type="number" id="invCur" class="flex-1" />
+          <button onclick="fetchYahooPrice()" class="btn btn-secondary text-xs whitespace-nowrap">
+            <i class="fas fa-sync mr-1"></i>조회
+          </button>
+        </div>
+        <p class="text-xs text-gray-400 mt-1" id="invPriceUpdated"></p>
+      </div>
+      <div class="col-span-2"><label class="text-xs font-medium text-gray-500 mb-1 block">메모</label><input type="text" id="invNote" /></div>
     </div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">계좌</label>
-      <select id="invAccount">
-        <option>ISA</option><option>일반</option><option>연금저축</option><option>CMA</option><option>IRP</option>
-      </select>
+    <input type="hidden" id="invId" />
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveInv()" class="btn btn-primary flex-1">저장</button>
+      <button id="deleteInvBtn" onclick="deleteInv()" class="btn btn-danger hidden">삭제</button>
+      <button onclick="closeModal('invModal')" class="btn btn-secondary">취소</button>
     </div>
-    <div class="grid grid-cols-2 gap-3 mb-3">
-      <div><label class="text-xs text-gray-500 mb-1 block">보유수량</label><input type="number" id="invQty" /></div>
-      <div><label class="text-xs text-gray-500 mb-1 block">평균단가</label><input type="number" id="invAvgPrice" /></div>
-    </div>
-    <div class="mb-4"><label class="text-xs text-gray-500 mb-1 block">현재가 (수동입력)</label><input type="number" id="invCurPrice" /></div>
-    <div class="flex gap-2">
-      <button onclick="closeInvModal()" class="btn-secondary flex-1">취소</button>
-      <button onclick="saveInv()" class="btn-primary flex-1">저장</button>
-    </div>
-    <input type="hidden" id="invId" value="">
   </div>
 </div>
 
-<!-- 배당 종목 모달 -->
-<div id="divModal" class="modal-overlay">
+<!-- 계좌 편집 모달 -->
+<div class="modal-overlay" id="accModal">
   <div class="modal-box">
     <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg">배당 종목 관리</h3>
-      <button onclick="closeDivModal()" class="w-8 h-8 flex items-center justify-center text-gray-400">
-        <i class="fas fa-times"></i>
+      <h3 class="font-bold text-lg" id="accModalTitle">계좌 추가</h3>
+      <button onclick="closeModal('accModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
       </button>
     </div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">종목명</label><input type="text" id="divName" /></div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">배당 주기</label>
-      <select id="divFreq">
-        <option>월</option><option>분기</option><option>반기</option><option>연</option>
-      </select>
+    <div class="grid gap-3">
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">기관명</label><input type="text" id="accInst" placeholder="우리은행" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">별칭</label><input type="text" id="accNick" placeholder="생활비 통장" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">잔액 (원)</label><input type="number" id="accBalance" /></div>
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">연이율 (%)</label><input type="number" id="accRate" step="0.01" /></div>
+      </div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">메모</label><input type="text" id="accNote" /></div>
     </div>
+    <input type="hidden" id="accId" />
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveAcc()" class="btn btn-primary flex-1">저장</button>
+      <button id="deleteAccBtn" onclick="deleteAcc()" class="btn btn-danger hidden">삭제</button>
+      <button onclick="closeModal('accModal')" class="btn btn-secondary">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 배당 편집 모달 -->
+<div class="modal-overlay" id="divModal">
+  <div class="modal-box">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg" id="divModalTitle">배당 종목 추가</h3>
+      <button onclick="closeModal('divModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
+      </button>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="col-span-2"><label class="text-xs font-medium text-gray-500 mb-1 block">종목명</label><input type="text" id="divName" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">배당 주기</label>
+        <select id="divFreq">
+          <option value="월">월배당</option>
+          <option value="분기">분기배당</option>
+          <option value="반기">반기배당</option>
+          <option value="연">연배당</option>
+        </select>
+      </div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">시작 월 (1~12)</label><input type="number" id="divStart" min="1" max="12" value="1" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">주당 배당 (원)</label><input type="number" id="divPerShare" step="0.01" /></div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">수량</label><input type="number" id="divQty" step="0.001" /></div>
+    </div>
+    <input type="hidden" id="divId" />
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveDiv()" class="btn btn-primary flex-1">저장</button>
+      <button id="deleteDivBtn" onclick="deleteDiv()" class="btn btn-danger hidden">삭제</button>
+      <button onclick="closeModal('divModal')" class="btn btn-secondary">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 고정지출 편집 모달 -->
+<div class="modal-overlay" id="feModal">
+  <div class="modal-box">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg">고정지출 편집</h3>
+      <button onclick="closeModal('feModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
+      </button>
+    </div>
+    <div class="grid gap-3">
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">항목명</label><input type="text" id="feName" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">기본금액</label><input type="number" id="feBase" /></div>
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">할인/조정</label><input type="number" id="feAdj" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">실제납부금액</label><input type="number" id="feMon" /></div>
+        <div><label class="text-xs font-medium text-gray-500 mb-1 block">납부일 (일)</label><input type="number" id="feDay" min="1" max="31" /></div>
+      </div>
+      <div><label class="text-xs font-medium text-gray-500 mb-1 block">메모</label><input type="text" id="feNote" /></div>
+    </div>
+    <input type="hidden" id="feId" />
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveFe()" class="btn btn-primary flex-1">저장</button>
+      <button onclick="deleteFe()" class="btn btn-danger">삭제</button>
+      <button onclick="closeModal('feModal')" class="btn btn-secondary">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 월마감 리포트 모달 -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal-box">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg">📊 월마감 리포트</h3>
+      <button onclick="closeModal('reportModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
+      </button>
+    </div>
+    <div id="reportContent"></div>
+  </div>
+</div>
+
+<!-- 설정: PIN 설정 모달 -->
+<div class="modal-overlay" id="pinSetModal">
+  <div class="modal-box">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg">PIN 설정</h3>
+      <button onclick="closeModal('pinSetModal')" class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+        <i class="fas fa-times text-gray-500"></i>
+      </button>
+    </div>
+    <div id="pinSetContent" class="flex flex-col items-center gap-4">
+      <p class="text-gray-600 text-sm" id="pinSetMsg">새 PIN 4자리를 입력하세요</p>
+      <div class="flex gap-3" id="pinSetDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button class="pin-key" onclick="pinSetInput('1')">1</button>
+        <button class="pin-key" onclick="pinSetInput('2')">2</button>
+        <button class="pin-key" onclick="pinSetInput('3')">3</button>
+        <button class="pin-key" onclick="pinSetInput('4')">4</button>
+        <button class="pin-key" onclick="pinSetInput('5')">5</button>
+        <button class="pin-key" onclick="pinSetInput('6')">6</button>
+        <button class="pin-key" onclick="pinSetInput('7')">7</button>
+        <button class="pin-key" onclick="pinSetInput('8')">8</button>
+        <button class="pin-key" onclick="pinSetInput('9')">9</button>
+        <button class="pin-key opacity-30" onclick="pinSetInput('')"><i class="fas fa-times"></i></button>
+        <button class="pin-key" onclick="pinSetInput('0')">0</button>
+        <button class="pin-key" onclick="pinSetBackspace()"><i class="fas fa-backspace text-base"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── 전역 상태 ────────────────────────────────────────────────
+const API = '';
+let currentPage = 'dashboard';
+let currentMonth = new Date().toISOString().slice(0, 7);
+let txType = '지출';
+let txEditId = null;
+let categories = [];
+let paymentMethods = [];
+let accounts = [];
+let settings = { pin_enabled: 0, amount_hidden: 0, dark_mode: 0, kis_mode: 'mock', kis_app_key: '', kis_app_secret: '' };
+let amountHidden = false;
+let pinBuffer = '';
+let pinSetBuffer = '';
+let pinSetStep = 0; // 0: 첫 입력, 1: 확인
+let pinSetFirst = '';
+
+// ─── 초기화 ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('globalMonth').value = currentMonth;
+  document.getElementById('globalMonth').addEventListener('change', (e) => {
+    currentMonth = e.target.value;
+    refreshCurrentPage();
+  });
+  
+  await loadSettings();
+  await Promise.all([loadCategories(), loadPaymentMethods(), loadAccounts()]);
+  
+  if (settings.pin_enabled) {
+    showPinScreen();
+  } else {
+    initApp();
+  }
+});
+
+async function loadSettings() {
+  try {
+    settings = await fetch(`${API}/api/settings`).then(r => r.json());
+    amountHidden = settings.amount_hidden == 1;
+    updateHideBtn();
+  } catch (e) {}
+}
+
+function initApp() {
+  showPage('dashboard');
+}
+
+// ─── 유틸 ────────────────────────────────────────────────────
+function fmt(n, hidden) {
+  if (hidden || amountHidden) return '••••';
+  if (n == null || isNaN(n)) return '0';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+
+function fmtChange(n) {
+  const abs = Math.abs(n);
+  const sign = n >= 0 ? '+' : '-';
+  return `${sign}${abs.toLocaleString('ko-KR')}`;
+}
+
+function typeColor(t) {
+  return { '수입': '#10b981', '지출': '#ef4444', '저축': '#3b82f6', '투자': '#f59e0b', '이체': '#8b5cf6' }[t] || '#6b7280';
+}
+
+// ─── PIN 잠금 ────────────────────────────────────────────────
+function showPinScreen() {
+  document.getElementById('pin-screen').classList.remove('hidden');
+  document.getElementById('pin-screen').style.display = 'flex';
+}
+
+function hidePinScreen() {
+  document.getElementById('pin-screen').style.display = 'none';
+}
+
+function pinInput(v) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += v;
+  updatePinDots(pinBuffer.length);
+  if (pinBuffer.length === 4) {
+    const hash = simpleHash(pinBuffer);
+    if (hash === settings.pin_hash) {
+      hidePinScreen();
+      initApp();
+    } else {
+      document.getElementById('pin-error').classList.remove('hidden');
+      setTimeout(() => {
+        pinBuffer = '';
+        updatePinDots(0);
+        document.getElementById('pin-error').classList.add('hidden');
+      }, 1000);
+    }
+  }
+}
+
+function pinBackspace() {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots(pinBuffer.length);
+}
+
+function updatePinDots(n) {
+  const dots = document.querySelectorAll('#pin-dots .pin-dot');
+  dots.forEach((d, i) => d.classList.toggle('filled', i < n));
+}
+
+function simpleHash(pin) {
+  let h = 5381;
+  for (let c of pin) h = ((h << 5) + h) + c.charCodeAt(0);
+  return String(h >>> 0);
+}
+
+// PIN 설정
+let pinSetBuffer2 = '';
+function openPinSetModal() {
+  pinSetStep = 0; pinSetBuffer2 = ''; pinSetFirst = '';
+  document.getElementById('pinSetMsg').textContent = '새 PIN 4자리를 입력하세요';
+  updatePinSetDots(0);
+  document.getElementById('pinSetModal').classList.add('open');
+}
+
+function pinSetInput(v) {
+  if (pinSetBuffer2.length >= 4) return;
+  pinSetBuffer2 += v;
+  updatePinSetDots(pinSetBuffer2.length);
+  if (pinSetBuffer2.length === 4) {
+    if (pinSetStep === 0) {
+      pinSetFirst = pinSetBuffer2;
+      pinSetBuffer2 = '';
+      pinSetStep = 1;
+      document.getElementById('pinSetMsg').textContent = 'PIN을 다시 입력하세요 (확인)';
+      updatePinSetDots(0);
+    } else {
+      if (pinSetBuffer2 === pinSetFirst) {
+        const hash = simpleHash(pinSetBuffer2);
+        settings.pin_hash = hash;
+        settings.pin_enabled = 1;
+        saveSettings().then(() => {
+          closeModal('pinSetModal');
+          renderSettings();
+          alert('PIN이 설정되었습니다!');
+        });
+      } else {
+        document.getElementById('pinSetMsg').textContent = '❌ 불일치! 다시 처음부터';
+        pinSetBuffer2 = ''; pinSetStep = 0; pinSetFirst = '';
+        setTimeout(() => {
+          document.getElementById('pinSetMsg').textContent = '새 PIN 4자리를 입력하세요';
+          updatePinSetDots(0);
+        }, 1200);
+      }
+    }
+  }
+}
+
+function pinSetBackspace() {
+  pinSetBuffer2 = pinSetBuffer2.slice(0, -1);
+  updatePinSetDots(pinSetBuffer2.length);
+}
+
+function updatePinSetDots(n) {
+  document.querySelectorAll('#pinSetDots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < n));
+}
+
+// ─── 금액 숨김 ───────────────────────────────────────────────
+function toggleAmountHide() {
+  amountHidden = !amountHidden;
+  settings.amount_hidden = amountHidden ? 1 : 0;
+  saveSettings();
+  updateHideBtn();
+  refreshCurrentPage();
+}
+
+function updateHideBtn() {
+  const btn = document.getElementById('hideBtn');
+  btn.querySelector('i').className = amountHidden ? 'fas fa-eye-slash text-indigo-500 text-sm' : 'fas fa-eye text-gray-500 text-sm';
+}
+
+// ─── 페이지 전환 ─────────────────────────────────────────────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  const navEl = document.getElementById(`nav-${page}`);
+  if (navEl) navEl.classList.add('active');
+  currentPage = page;
+  refreshCurrentPage();
+}
+
+function refreshCurrentPage() {
+  switch (currentPage) {
+    case 'dashboard':    renderDashboard(); break;
+    case 'transactions': renderTransactions(); break;
+    case 'assets':       renderAssets(); break;
+    case 'invest':       renderInvest(); break;
+    case 'dividend':     renderDividend(); break;
+    case 'budget':       renderBudget(); break;
+    case 'settings':     renderSettings(); break;
+  }
+}
+
+// ─── 모달 ────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+
+// ─── 데이터 로드 ─────────────────────────────────────────────
+async function loadCategories() {
+  categories = await fetch(`${API}/api/categories`).then(r => r.json());
+}
+async function loadPaymentMethods() {
+  paymentMethods = await fetch(`${API}/api/payment-methods`).then(r => r.json());
+}
+async function loadAccounts() {
+  accounts = await fetch(`${API}/api/accounts`).then(r => r.json());
+}
+
+// ─── 대시보드 ─────────────────────────────────────────────────
+async function renderDashboard() {
+  const d = await fetch(`${API}/api/dashboard?month=${currentMonth}`).then(r => r.json());
+  const el = document.getElementById('dashboard-content');
+  const netChange = d.income - d.expense - d.savings - d.invest;
+  
+  el.innerHTML = `
+    <!-- 순자산 카드 -->
+    <div class="card mb-3" style="background: linear-gradient(135deg, #4f46e5, #7c3aed);">
+      <div class="text-indigo-200 text-sm font-medium mb-1">총 순자산</div>
+      <div class="text-white text-3xl font-bold mb-2 ${amountHidden?'amount-hide':''}">${fmt(d.net_assets)}원</div>
+      <div class="flex gap-4 text-sm">
+        <div><span class="text-indigo-300">현금</span> <span class="text-white font-semibold ${amountHidden?'amount-hide':''}">${fmt(d.cash_total)}</span></div>
+        <div><span class="text-indigo-300">투자</span> <span class="text-white font-semibold ${amountHidden?'amount-hide':''}">${fmt(d.invest_eval)}</span></div>
+      </div>
+    </div>
+
+    <!-- 이달 요약 -->
     <div class="grid grid-cols-2 gap-3 mb-3">
-      <div><label class="text-xs text-gray-500 mb-1 block">주당배당금 (원)</label><input type="number" id="divPerShare" /></div>
-      <div><label class="text-xs text-gray-500 mb-1 block">보유수량</label><input type="number" id="divQty" /></div>
+      <div class="card text-center">
+        <div class="text-xs text-gray-400 mb-1">수입</div>
+        <div class="text-lg font-bold text-emerald-600 ${amountHidden?'amount-hide':''}">${fmt(d.income)}</div>
+      </div>
+      <div class="card text-center">
+        <div class="text-xs text-gray-400 mb-1">지출</div>
+        <div class="text-lg font-bold text-red-500 ${amountHidden?'amount-hide':''}">${fmt(d.expense)}</div>
+      </div>
+      <div class="card text-center">
+        <div class="text-xs text-gray-400 mb-1">저축</div>
+        <div class="text-lg font-bold text-blue-600 ${amountHidden?'amount-hide':''}">${fmt(d.savings)}</div>
+      </div>
+      <div class="card text-center">
+        <div class="text-xs text-gray-400 mb-1">투자</div>
+        <div class="text-lg font-bold text-amber-600 ${amountHidden?'amount-hide':''}">${fmt(d.invest)}</div>
+      </div>
     </div>
+
+    <!-- 순현금흐름 -->
+    <div class="card mb-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-gray-400">순현금흐름 (수입-지출-저축-투자)</div>
+        <div class="text-lg font-bold ${netChange >= 0 ? 'text-emerald-600' : 'text-red-500'} ${amountHidden?'amount-hide':''}">${fmtChange(netChange)}원</div>
+      </div>
+      <button onclick="openMonthReport()" class="btn btn-secondary text-xs">
+        <i class="fas fa-chart-bar mr-1"></i>월마감
+      </button>
+    </div>
+
+    <!-- 예산 현황 -->
+    ${d.budgetVsActual.length > 0 ? `
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">예산 현황</span>
+        <span class="text-xs text-gray-400">${currentMonth}</span>
+      </div>
+      ${d.budgetVsActual.map(b => {
+        const pct = b.budget > 0 ? Math.min(100, (b.actual / b.budget) * 100) : 0;
+        const over = b.actual > b.budget;
+        return `<div class="mb-3">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-gray-700">${b.category}</span>
+            <span class="${over ? 'text-red-500 font-bold' : 'text-gray-500'} ${amountHidden?'amount-hide':''}">${fmt(b.actual)} / ${fmt(b.budget)}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%; background:${over ? '#ef4444' : '#4f46e5'}"></div>
+          </div>
+          ${over ? `<div class="text-xs text-red-500 mt-0.5">⚠️ ${fmt(b.actual - b.budget)}원 초과</div>` : `<div class="text-xs text-gray-400 mt-0.5">남은 예산: <span class="${amountHidden?'amount-hide':''}">${fmt(b.budget - b.actual)}</span>원</div>`}
+        </div>`;
+      }).join('')}
+    </div>` : ''}
+
+    <!-- 배당 목표 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-semibold text-gray-800 text-sm">배당 목표</span>
+        <span class="text-xs text-emerald-600 font-bold">${((d.monthly_div / d.div_target) * 100).toFixed(1)}%</span>
+      </div>
+      <div class="progress-bar mb-1">
+        <div class="progress-fill" style="width:${Math.min(100, (d.monthly_div / d.div_target)*100)}%; background:#10b981"></div>
+      </div>
+      <div class="flex justify-between text-xs text-gray-500">
+        <span>현재 <span class="${amountHidden?'amount-hide':''}">${fmt(d.monthly_div)}</span>원</span>
+        <span>목표 <span class="${amountHidden?'amount-hide':''}">${fmt(d.div_target)}</span>원</span>
+      </div>
+    </div>
+
+    <!-- TOP 지출 -->
+    ${d.topCats.length > 0 ? `
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">TOP 지출 카테고리</div>
+      ${d.topCats.map((c, i) => `
+        <div class="flex items-center gap-3 mb-2">
+          <span class="text-gray-400 text-sm w-4">${i+1}</span>
+          <span class="flex-1 text-sm text-gray-700">${c.category}</span>
+          <span class="font-semibold text-sm text-red-500 ${amountHidden?'amount-hide':''}">${fmt(c.total)}원</span>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    <!-- 6개월 추이 차트 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">6개월 수입/지출 추이</div>
+      <canvas id="trendChart" height="180"></canvas>
+    </div>
+
+    <!-- 고정지출 합계 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between">
+        <span class="text-sm text-gray-600">이달 예상 고정지출</span>
+        <span class="font-bold text-gray-800 ${amountHidden?'amount-hide':''}">${fmt(d.fixed_total)}원</span>
+      </div>
+    </div>
+  `;
+
+  // 차트
+  const months = [...new Set(d.trend.map(r => r.month))].sort();
+  const incomeData = months.map(m => d.trend.filter(r => r.month === m && r.type === '수입').reduce((s,r)=>s+r.total,0));
+  const expenseData = months.map(m => d.trend.filter(r => r.month === m && r.type === '지출').reduce((s,r)=>s+r.total,0));
+  
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (window._trendChart) window._trendChart.destroy();
+  window._trendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.slice(5)),
+      datasets: [
+        { label: '수입', data: incomeData, backgroundColor: '#10b98180', borderColor: '#10b981', borderWidth: 1.5, borderRadius: 4 },
+        { label: '지출', data: expenseData, backgroundColor: '#ef444480', borderColor: '#ef4444', borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+      scales: {
+        y: { ticks: { callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v.toLocaleString(), font: { size: 10 } } },
+        x: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ─── 거래 내역 ────────────────────────────────────────────────
+let txFilter = { keyword: '', type: '', category: '' };
+
+async function renderTransactions() {
+  const el = document.getElementById('transactions-content');
+  el.innerHTML = `
+    <div class="mb-3 search-bar">
+      <i class="fas fa-search text-gray-400 text-sm"></i>
+      <input type="text" placeholder="검색 (내용, 카테고리)" id="txSearchInput" value="${txFilter.keyword}" oninput="txFilter.keyword=this.value; renderTransactions()" style="border:none;box-shadow:none;padding:0.6rem 0" />
+      ${txFilter.keyword ? `<button onclick="txFilter.keyword=''; document.getElementById('txSearchInput').value=''; renderTransactions()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>` : ''}
+    </div>
+    <!-- 구분 필터 -->
+    <div class="flex gap-2 mb-3 scroll-x pb-1">
+      ${['전체','수입','지출','저축','투자','이체'].map(t => `
+        <button onclick="txFilter.type='${t==='전체'?'':t}'; renderTransactions()" 
+          class="type-btn ${t==='전체' ? (txFilter.type==='' ? 'sel-수입' : 'unsel') : (txFilter.type===t ? `sel-${t}` : 'unsel')} whitespace-nowrap text-xs px-3">
+          ${t}
+        </button>`).join('')}
+    </div>
+    <div id="txList">불러오는 중...</div>
+  `;
+
+  const params = new URLSearchParams({ month: currentMonth, limit: 300 });
+  if (txFilter.type) params.set('type', txFilter.type);
+  if (txFilter.keyword) params.set('keyword', txFilter.keyword);
+  
+  const rows = await fetch(`${API}/api/transactions?${params}`).then(r => r.json());
+  
+  // 날짜별 그룹화
+  const groups = {};
+  rows.forEach(r => {
+    if (!groups[r.date]) groups[r.date] = [];
+    groups[r.date].push(r);
+  });
+  
+  const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+  
+  let html = '';
+  if (sortedDates.length === 0) {
+    html = '<div class="text-center text-gray-400 py-12"><i class="fas fa-inbox text-3xl mb-3"></i><br>거래 내역이 없습니다</div>';
+  }
+  
+  sortedDates.forEach(date => {
+    const dayRows = groups[date];
+    const dayIncome = dayRows.filter(r => r.type === '수입').reduce((s,r) => s+r.amount, 0);
+    const dayExpense = dayRows.filter(r => r.type === '지출').reduce((s,r) => s+r.amount, 0);
+    const dayNet = dayIncome - dayExpense;
+    
+    html += `
+      <div class="mb-1">
+        <div class="flex justify-between items-center px-1 py-1.5">
+          <span class="text-xs font-semibold text-gray-500">${date} (${['일','월','화','수','목','금','토'][new Date(date).getDay()]})</span>
+          <span class="text-xs ${dayNet >= 0 ? 'text-emerald-500' : 'text-red-400'} ${amountHidden?'amount-hide':''}">${dayNet >= 0 ? '+' : ''}${dayNet.toLocaleString()}</span>
+        </div>
+        ${dayRows.map(r => `
+          <div class="card mb-1 cursor-pointer hover:bg-gray-50 active:scale-[0.99]" onclick="openEditTx(${r.id})">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                   style="background: ${typeColor(r.type)}18">
+                <i class="${typeIcon(r.type)} text-sm" style="color:${typeColor(r.type)}"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-medium text-gray-800 truncate">${r.content || r.category}</span>
+                  <span class="badge badge-${r.type}">${r.type}</span>
+                  ${r.status !== '확정' ? `<span class="badge" style="background:#fef3c7;color:#92400e">${r.status}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
+                  <span>${r.category}</span>
+                  ${r.payment_method ? `<span>· ${r.payment_method}</span>` : ''}
+                  ${r.tag ? `<span class="tag-chip">${r.tag}</span>` : ''}
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-sm ${r.type==='수입'?'text-emerald-600':r.type==='지출'?'text-red-500':r.type==='저축'?'text-blue-600':r.type==='투자'?'text-amber-600':'text-purple-600'} ${amountHidden?'amount-hide':''}">
+                  ${r.type==='지출'?'-':r.type==='수입'?'+':''}${fmt(r.amount)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  });
+  
+  document.getElementById('txList').innerHTML = html;
+}
+
+function typeIcon(t) {
+  return { '수입': 'fas fa-arrow-down', '지출': 'fas fa-arrow-up', '저축': 'fas fa-piggy-bank', '투자': 'fas fa-chart-line', '이체': 'fas fa-exchange-alt' }[t] || 'fas fa-circle';
+}
+
+// 거래 추가 모달 열기
+async function openAddModal() {
+  txEditId = null;
+  document.getElementById('txModalTitle').textContent = '거래 추가';
+  document.getElementById('txId').value = '';
+  document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('txContent').value = '';
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txNote').value = '';
+  document.getElementById('txStatus').value = '확정';
+  document.getElementById('deleteTxBtn').classList.add('hidden');
+  document.querySelectorAll('.tx-tag-cb').forEach(cb => cb.checked = false);
+  
+  setTxType('지출');
+  await populateTxSelects();
+  await loadRecentPatterns();
+  openModal('txModal');
+}
+
+// 거래 수정 모달
+async function openEditTx(id) {
+  const rows = await fetch(`${API}/api/transactions?limit=1`).then(r => r.json());
+  // 단건 조회
+  const allRows = await fetch(`${API}/api/transactions?limit=1000`).then(r => r.json());
+  const r = allRows.find(x => x.id === id);
+  if (!r) return;
+  
+  txEditId = id;
+  document.getElementById('txModalTitle').textContent = '거래 수정';
+  document.getElementById('txId').value = r.id;
+  document.getElementById('txDate').value = r.date;
+  document.getElementById('txContent').value = r.content || '';
+  document.getElementById('txAmount').value = r.amount;
+  document.getElementById('txNote').value = r.note || '';
+  document.getElementById('txStatus').value = r.status || '확정';
+  document.getElementById('deleteTxBtn').classList.remove('hidden');
+  
+  const tags = (r.tag || '').split(',');
+  document.querySelectorAll('.tx-tag-cb').forEach(cb => {
+    cb.checked = tags.includes(cb.value);
+  });
+  
+  setTxType(r.type);
+  await populateTxSelects(r.category, r.payment_method, r.from_account, r.to_account);
+  document.getElementById('recentPatterns').innerHTML = '';
+  openModal('txModal');
+}
+
+async function populateTxSelects(selCat, selPm, selFrom, selTo) {
+  const catSel = document.getElementById('txCategory');
+  const pmSel = document.getElementById('txPayment');
+  const fromSel = document.getElementById('txFromAccount');
+  const toSel = document.getElementById('txToAccount');
+  
+  const filtered = categories.filter(c => c.type === txType && c.active);
+  catSel.innerHTML = filtered.map(c => `<option value="${c.name}" ${c.name===selCat?'selected':''}>${c.name}</option>`).join('');
+  
+  pmSel.innerHTML = '<option value="">선택</option>' + paymentMethods.map(p => `<option value="${p.name}" ${p.name===selPm?'selected':''}>${p.name}</option>`).join('');
+  
+  const accOpts = accounts.map(a => `<option value="${a.nickname}" ${a.nickname===selFrom?'selected':''}>${a.nickname}</option>`).join('');
+  const accOptsTo = accounts.map(a => `<option value="${a.nickname}" ${a.nickname===selTo?'selected':''}>${a.nickname}</option>`).join('');
+  fromSel.innerHTML = '<option value="">선택</option>' + accOpts;
+  toSel.innerHTML = '<option value="">선택</option>' + accOptsTo;
+}
+
+function setTxType(type) {
+  txType = type;
+  ['지출','수입','저축','투자','이체'].forEach(t => {
+    document.getElementById(`tbtn-${t}`).className = `type-btn ${t === type ? `sel-${t}` : 'unsel'}`;
+  });
+  populateTxSelects();
+  // 이체 필드 토글
+  const tf = document.getElementById('transferFields');
+  tf.classList.toggle('hidden', !['이체','저축','투자'].includes(type));
+}
+
+async function loadRecentPatterns() {
+  const rows = await fetch(`${API}/api/transactions/recent`).then(r => r.json());
+  const filtered = rows.filter(r => r.type === txType).slice(0, 6);
+  
+  const el = document.getElementById('recentPatterns');
+  if (filtered.length === 0) { el.innerHTML = ''; return; }
+  
+  el.innerHTML = `
+    <div class="text-xs font-medium text-gray-400 mb-2">최근 패턴 복사</div>
+    <div class="flex gap-2 scroll-x pb-1">
+      ${filtered.map(r => `
+        <button onclick="applyPattern(${JSON.stringify(r).replace(/"/g, '&quot;')})" 
+          class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 whitespace-nowrap hover:bg-indigo-50 hover:border-indigo-300 transition-colors flex-shrink-0">
+          ${r.content || r.category} <span class="text-gray-400">${(r.amount/1000).toFixed(0)}K</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function applyPattern(r) {
+  document.getElementById('txContent').value = r.content || '';
+  document.getElementById('txAmount').value = r.amount;
+  const catSel = document.getElementById('txCategory');
+  for (let o of catSel.options) if (o.value === r.category) { catSel.value = r.category; break; }
+  const pmSel = document.getElementById('txPayment');
+  for (let o of pmSel.options) if (o.value === r.payment_method) { pmSel.value = r.payment_method; break; }
+  if (r.tag) {
+    document.querySelectorAll('.tx-tag-cb').forEach(cb => { cb.checked = cb.value === r.tag; });
+  }
+}
+
+async function saveTx() {
+  const id = document.getElementById('txId').value;
+  const selectedTags = [...document.querySelectorAll('.tx-tag-cb:checked')].map(cb => cb.value);
+  const body = {
+    date: document.getElementById('txDate').value,
+    type: txType,
+    category: document.getElementById('txCategory').value,
+    content: document.getElementById('txContent').value,
+    amount: document.getElementById('txAmount').value,
+    payment_method: document.getElementById('txPayment').value,
+    tag: selectedTags.join(','),
+    status: document.getElementById('txStatus').value,
+    note: document.getElementById('txNote').value,
+    from_account: document.getElementById('txFromAccount').value || null,
+    to_account: document.getElementById('txToAccount').value || null,
+    large_class: categories.find(c => c.name === document.getElementById('txCategory').value)?.large_class || '',
+  };
+  
+  if (!body.date || !body.category || !body.amount) {
+    alert('날짜, 카테고리, 금액은 필수입니다');
+    return;
+  }
+  
+  if (id) {
+    await fetch(`${API}/api/transactions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/api/transactions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  
+  await loadAccounts();
+  closeModal('txModal');
+  refreshCurrentPage();
+}
+
+async function deleteTx() {
+  const id = document.getElementById('txId').value;
+  if (!id || !confirm('이 거래를 삭제하시겠습니까?')) return;
+  await fetch(`${API}/api/transactions/${id}`, { method: 'DELETE' });
+  await loadAccounts();
+  closeModal('txModal');
+  refreshCurrentPage();
+}
+
+// ─── 자산 현황 ────────────────────────────────────────────────
+async function renderAssets() {
+  const [data, snapshots] = await Promise.all([
+    fetch(`${API}/api/assets/summary`).then(r => r.json()),
+    fetch(`${API}/api/assets/snapshots`).then(r => r.json()),
+  ]);
+  
+  const el = document.getElementById('assets-content');
+  const cashPct = data.net_assets > 0 ? (data.cash_total / data.net_assets * 100).toFixed(1) : 0;
+  const invPct = data.net_assets > 0 ? (data.invest_eval / data.net_assets * 100).toFixed(1) : 0;
+  
+  el.innerHTML = `
+    <!-- 순자산 요약 -->
+    <div class="card mb-3" style="background: linear-gradient(135deg, #0f172a, #1e293b);">
+      <div class="text-slate-400 text-sm mb-1">총 순자산</div>
+      <div class="text-white text-3xl font-bold mb-3 ${amountHidden?'amount-hide':''}">${fmt(data.net_assets)}원</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-white/10 rounded-xl p-3">
+          <div class="text-slate-400 text-xs mb-0.5">현금/예금 (${cashPct}%)</div>
+          <div class="text-white font-bold ${amountHidden?'amount-hide':''}">${fmt(data.cash_total)}</div>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3">
+          <div class="text-slate-400 text-xs mb-0.5">투자 (${invPct}%)</div>
+          <div class="text-white font-bold ${amountHidden?'amount-hide':''}">${fmt(data.invest_eval)}</div>
+          <div class="text-xs ${data.invest_profit >= 0 ? 'text-emerald-400' : 'text-red-400'} ${amountHidden?'amount-hide':''}">${fmtChange(data.invest_profit)}원</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 계좌 목록 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">계좌 목록</span>
+        <button onclick="openAccModal()" class="btn btn-secondary text-xs"><i class="fas fa-plus mr-1"></i>추가</button>
+      </div>
+      ${data.accounts.map(a => `
+        <div class="flex items-center gap-3 py-2.5 border-b border-gray-50 cursor-pointer" onclick="openEditAcc(${JSON.stringify(a).replace(/"/g,'&quot;')})">
+          <div class="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-building-columns text-indigo-500 text-sm"></i>
+          </div>
+          <div class="flex-1">
+            <div class="text-sm font-medium text-gray-800">${a.nickname}</div>
+            <div class="text-xs text-gray-400">${a.institution || ''}${a.annual_rate > 0 ? ` · 연 ${(a.annual_rate*100).toFixed(1)}%` : ''}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-sm text-gray-800 ${amountHidden?'amount-hide':''}">${fmt(a.balance)}</div>
+            ${a.annual_rate > 0 ? `<div class="text-xs text-emerald-500 ${amountHidden?'amount-hide':''}">월 +${fmt(a.balance * a.annual_rate / 12)}</div>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- 순자산 추이 차트 -->
+    ${snapshots.length > 0 ? `
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">순자산 추이</span>
+        <button onclick="saveSnapshot()" class="btn btn-secondary text-xs"><i class="fas fa-camera mr-1"></i>스냅샷</button>
+      </div>
+      <canvas id="assetChart" height="180"></canvas>
+    </div>` : `
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-semibold text-gray-800 text-sm">순자산 추이</span>
+        <button onclick="saveSnapshot()" class="btn btn-primary text-xs"><i class="fas fa-camera mr-1"></i>첫 스냅샷 저장</button>
+      </div>
+      <p class="text-xs text-gray-400">스냅샷을 저장하면 월별 순자산 추이 차트가 표시됩니다.</p>
+    </div>
+    `}
+
+    <!-- 월 이자 수익 -->
+    ${data.monthly_interest > 0 ? `
+    <div class="card mb-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-gray-400">월 이자 수익 (예금)</div>
+        <div class="font-bold text-emerald-600 ${amountHidden?'amount-hide':''}">${fmt(data.monthly_interest)}원</div>
+      </div>
+      <div class="text-xs text-gray-400">연 ${fmt(data.monthly_interest * 12)}원</div>
+    </div>` : ''}
+  `;
+
+  if (snapshots.length > 0) {
+    const ctx = document.getElementById('assetChart').getContext('2d');
+    if (window._assetChart) window._assetChart.destroy();
+    window._assetChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: snapshots.map(s => s.snap_date.slice(0, 7)),
+        datasets: [
+          { label: '순자산', data: snapshots.map(s => s.net_assets), borderColor: '#4f46e5', backgroundColor: '#4f46e520', fill: true, tension: 0.3, pointRadius: 4 },
+          { label: '현금', data: snapshots.map(s => s.cash_total), borderColor: '#10b981', borderDash: [4, 4], tension: 0.3, pointRadius: 3 },
+          { label: '투자', data: snapshots.map(s => s.invest_total), borderColor: '#f59e0b', borderDash: [4, 4], tension: 0.3, pointRadius: 3 },
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+        scales: {
+          y: { ticks: { callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v.toLocaleString(), font: { size: 10 } } },
+          x: { ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+  }
+}
+
+async function saveSnapshot() {
+  await fetch(`${API}/api/assets/snapshots`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snap_date: currentMonth }) });
+  renderAssets();
+}
+
+// 계좌 모달
+function openAccModal() {
+  document.getElementById('accModalTitle').textContent = '계좌 추가';
+  document.getElementById('accId').value = '';
+  document.getElementById('accInst').value = '';
+  document.getElementById('accNick').value = '';
+  document.getElementById('accBalance').value = '';
+  document.getElementById('accRate').value = '';
+  document.getElementById('accNote').value = '';
+  document.getElementById('deleteAccBtn').classList.add('hidden');
+  openModal('accModal');
+}
+
+function openEditAcc(a) {
+  document.getElementById('accModalTitle').textContent = '계좌 수정';
+  document.getElementById('accId').value = a.id;
+  document.getElementById('accInst').value = a.institution || '';
+  document.getElementById('accNick').value = a.nickname;
+  document.getElementById('accBalance').value = a.balance;
+  document.getElementById('accRate').value = a.annual_rate || 0;
+  document.getElementById('accNote').value = a.note || '';
+  document.getElementById('deleteAccBtn').classList.remove('hidden');
+  openModal('accModal');
+}
+
+async function saveAcc() {
+  const id = document.getElementById('accId').value;
+  const body = {
+    institution: document.getElementById('accInst').value,
+    nickname: document.getElementById('accNick').value,
+    balance: document.getElementById('accBalance').value,
+    annual_rate: (parseFloat(document.getElementById('accRate').value) || 0) / 100,
+    note: document.getElementById('accNote').value,
+  };
+  if (!body.nickname) { alert('별칭은 필수입니다'); return; }
+  if (id) {
+    await fetch(`${API}/api/accounts/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/api/accounts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  await loadAccounts();
+  closeModal('accModal');
+  renderAssets();
+}
+
+async function deleteAcc() {
+  const id = document.getElementById('accId').value;
+  if (!id || !confirm('계좌를 삭제하시겠습니까?')) return;
+  await fetch(`${API}/api/accounts/${id}`, { method: 'DELETE' });
+  await loadAccounts();
+  closeModal('accModal');
+  renderAssets();
+}
+
+// ─── 투자 ────────────────────────────────────────────────────
+async function renderInvest() {
+  const [data] = await Promise.all([
+    fetch(`${API}/api/investments/summary`).then(r => r.json()),
+  ]);
+  
+  const el = document.getElementById('invest-content');
+  const profitPct = data.total_cost > 0 ? ((data.profit / data.total_cost) * 100).toFixed(2) : 0;
+  
+  const typeColors = { '배당ETF': '#10b981', '배당주': '#3b82f6', '성장주': '#f59e0b', '채권': '#8b5cf6' };
+  
+  el.innerHTML = `
+    <!-- 투자 요약 -->
+    <div class="card mb-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="text-center">
+          <div class="text-xs text-gray-400 mb-1">매입원가</div>
+          <div class="font-bold text-gray-800 text-sm ${amountHidden?'amount-hide':''}">${fmt(data.total_cost)}</div>
+        </div>
+        <div class="text-center">
+          <div class="text-xs text-gray-400 mb-1">평가금액</div>
+          <div class="font-bold text-indigo-600 text-sm ${amountHidden?'amount-hide':''}">${fmt(data.total_eval)}</div>
+        </div>
+        <div class="text-center">
+          <div class="text-xs text-gray-400 mb-1">평가손익</div>
+          <div class="font-bold text-sm ${data.profit >= 0 ? 'text-emerald-600' : 'text-red-500'} ${amountHidden?'amount-hide':''}">${fmtChange(data.profit)}</div>
+          <div class="text-xs ${data.profit >= 0 ? 'text-emerald-500' : 'text-red-400'}">(${profitPct}%)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 유형별 도넛 차트 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">유형별 구성</span>
+      </div>
+      <div class="flex gap-4 items-center">
+        <canvas id="invTypeChart" width="140" height="140" style="max-width:140px; flex-shrink:0"></canvas>
+        <div class="flex-1">
+          ${Object.entries(data.by_type).map(([type, v]) => `
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full" style="background:${typeColors[type] || '#6b7280'}"></div>
+                <span class="text-sm text-gray-700">${type}</span>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-semibold ${amountHidden?'amount-hide':''}">${fmt(v.eval)}</div>
+                <div class="text-xs ${v.eval-v.cost >= 0 ? 'text-emerald-500' : 'text-red-400'} ${amountHidden?'amount-hide':''}">${fmtChange(v.eval-v.cost)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- 종목 목록 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">보유 종목</span>
+        <button onclick="openInvModal()" class="btn btn-secondary text-xs"><i class="fas fa-plus mr-1"></i>추가</button>
+      </div>
+      ${data.items.map(item => {
+        const cost = item.avg_price * item.quantity;
+        const eval_ = item.current_price * item.quantity;
+        const profit = eval_ - cost;
+        const pct = cost > 0 ? (profit / cost * 100).toFixed(2) : 0;
+        const weight = data.total_eval > 0 ? (eval_ / data.total_eval * 100).toFixed(1) : 0;
+        return `
+          <div class="py-3 border-b border-gray-50 cursor-pointer" onclick="openEditInv(${JSON.stringify(item).replace(/"/g,'&quot;')})">
+            <div class="flex items-start justify-between mb-1.5">
+              <div>
+                <span class="font-medium text-gray-800">${item.name}</span>
+                <span class="text-xs text-gray-400 ml-2">${item.account || ''}</span>
+                <span class="badge ml-1" style="background:${typeColors[item.inv_type] || '#e5e7eb'}22; color:${typeColors[item.inv_type] || '#6b7280'}">${item.inv_type || ''}</span>
+              </div>
+              <span class="text-xs text-gray-400">${weight}%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <div class="text-gray-400">수량</div>
+                <div class="font-medium">${item.quantity}</div>
+              </div>
+              <div>
+                <div class="text-gray-400">평단</div>
+                <div class="font-medium ${amountHidden?'amount-hide':''}">${fmt(item.avg_price)}</div>
+              </div>
+              <div>
+                <div class="text-gray-400">현재가</div>
+                <div class="font-medium ${amountHidden?'amount-hide':''}">${fmt(item.current_price)}</div>
+              </div>
+              <div>
+                <div class="text-gray-400">평가금액</div>
+                <div class="font-medium text-indigo-600 ${amountHidden?'amount-hide':''}">${fmt(eval_)}</div>
+              </div>
+              <div class="col-span-2">
+                <div class="text-gray-400">평가손익</div>
+                <div class="font-medium ${profit >= 0 ? 'text-emerald-600' : 'text-red-500'} ${amountHidden?'amount-hide':''}">${fmtChange(profit)} (${profit >= 0 ? '+' : ''}${pct}%)</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  // 도넛 차트
+  const typeLabels = Object.keys(data.by_type);
+  const typeVals = typeLabels.map(k => data.by_type[k].eval);
+  const typeColorsArr = typeLabels.map(k => typeColors[k] || '#6b7280');
+  
+  const ctx = document.getElementById('invTypeChart').getContext('2d');
+  if (window._invChart) window._invChart.destroy();
+  window._invChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: typeLabels, datasets: [{ data: typeVals, backgroundColor: typeColorsArr, borderWidth: 0 }] },
+    options: { plugins: { legend: { display: false } }, cutout: '65%' }
+  });
+}
+
+// 투자 모달
+function openInvModal() {
+  document.getElementById('invModalTitle').textContent = '종목 추가';
+  document.getElementById('invId').value = '';
+  document.getElementById('invName').value = '';
+  document.getElementById('invTicker').value = '';
+  document.getElementById('invType').value = '배당ETF';
+  document.getElementById('invAccount').value = 'ISA';
+  document.getElementById('invQty').value = '';
+  document.getElementById('invAvg').value = '';
+  document.getElementById('invCur').value = '';
+  document.getElementById('invNote').value = '';
+  document.getElementById('invPriceUpdated').textContent = '';
+  document.getElementById('deleteInvBtn').classList.add('hidden');
+  openModal('invModal');
+}
+
+function openEditInv(item) {
+  document.getElementById('invModalTitle').textContent = '종목 수정';
+  document.getElementById('invId').value = item.id;
+  document.getElementById('invName').value = item.name;
+  document.getElementById('invTicker').value = item.ticker || '';
+  document.getElementById('invType').value = item.inv_type || '배당ETF';
+  document.getElementById('invAccount').value = item.account || 'ISA';
+  document.getElementById('invQty').value = item.quantity;
+  document.getElementById('invAvg').value = item.avg_price;
+  document.getElementById('invCur').value = item.current_price;
+  document.getElementById('invNote').value = item.note || '';
+  document.getElementById('invPriceUpdated').textContent = item.price_updated_at ? `마지막 조회: ${item.price_updated_at}` : '';
+  document.getElementById('deleteInvBtn').classList.remove('hidden');
+  openModal('invModal');
+}
+
+async function fetchYahooPrice() {
+  const ticker = document.getElementById('invTicker').value;
+  if (!ticker) { alert('티커를 먼저 입력하세요'); return; }
+  try {
+    const data = await fetch(`${API}/api/yahoo/price?ticker=${encodeURIComponent(ticker)}`).then(r => r.json());
+    if (data.error) { alert('조회 실패: ' + data.error); return; }
+    document.getElementById('invCur').value = data.price;
+    document.getElementById('invPriceUpdated').textContent = `📡 ${data.name} (${data.currency}) - ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    alert('가격 조회 실패: ' + e.message);
+  }
+}
+
+async function saveInv() {
+  const id = document.getElementById('invId').value;
+  const body = {
+    ticker: document.getElementById('invTicker').value,
+    name: document.getElementById('invName').value,
+    inv_type: document.getElementById('invType').value,
+    account: document.getElementById('invAccount').value,
+    quantity: document.getElementById('invQty').value,
+    avg_price: document.getElementById('invAvg').value,
+    current_price: document.getElementById('invCur').value,
+    note: document.getElementById('invNote').value,
+  };
+  if (!body.name) { alert('종목명은 필수입니다'); return; }
+  if (id) {
+    await fetch(`${API}/api/investments/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/api/investments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  closeModal('invModal');
+  renderInvest();
+}
+
+async function deleteInv() {
+  const id = document.getElementById('invId').value;
+  if (!id || !confirm('종목을 삭제하시겠습니까?')) return;
+  await fetch(`${API}/api/investments/${id}`, { method: 'DELETE' });
+  closeModal('invModal');
+  renderInvest();
+}
+
+// ─── 배당 ────────────────────────────────────────────────────
+async function renderDividend() {
+  const [cal, goal, records] = await Promise.all([
+    fetch(`${API}/api/dividends/calendar`).then(r => r.json()),
+    fetch(`${API}/api/dividends/goal`).then(r => r.json()),
+    fetch(`${API}/api/dividends`).then(r => r.json()),
+  ]);
+  
+  const el = document.getElementById('dividend-content');
+  const achRate = Math.min(100, (goal.current_monthly / goal.target_monthly) * 100).toFixed(1);
+  const requiredPrincipal = goal.shortage > 0 ? Math.round(goal.shortage / 0.03 * 12) : 0;
+  
+  el.innerHTML = `
+    <!-- 목표 달성률 -->
+    <div class="card mb-3" style="background: linear-gradient(135deg, #064e3b, #065f46);">
+      <div class="text-emerald-300 text-sm mb-1">배당 목표 달성률</div>
+      <div class="text-white text-3xl font-bold mb-2">${achRate}%</div>
+      <div class="progress-bar mb-2" style="background:rgba(255,255,255,0.2)">
+        <div class="progress-fill" style="width:${achRate}%; background:#34d399"></div>
+      </div>
+      <div class="flex justify-between text-sm text-emerald-200">
+        <span>현재 <span class="${amountHidden?'amount-hide':''}">${fmt(goal.current_monthly)}</span>원/월</span>
+        <span>목표 <span class="${amountHidden?'amount-hide':''}">${fmt(goal.target_monthly)}</span>원/월</span>
+      </div>
+      ${goal.shortage > 0 ? `<div class="mt-2 text-emerald-300 text-xs">부족 ${fmt(goal.shortage)}원 · 연 3% 기준 필요 추가 원금 약 ${fmt(requiredPrincipal)}원</div>` : '<div class="mt-2 text-emerald-300 text-xs">🎉 목표 달성!</div>'}
+    </div>
+
+    <!-- 목표 편집 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between">
+        <span class="text-sm text-gray-600">월 배당 목표</span>
+        <div class="flex items-center gap-2">
+          <input type="number" id="divTargetInput" value="${goal.target_monthly}" class="w-28 text-right" />
+          <button onclick="saveDivGoal()" class="btn btn-success text-xs">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 연간 배당 캘린더 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">연간 배당 캘린더 <span class="text-xs text-gray-400">예상 합계: ${fmt(cal.annual)}원/년</span></div>
+      <div class="grid grid-cols-4 gap-2">
+        ${cal.calendar.map(m => `
+          <div class="text-center p-2 rounded-xl ${m.total > 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-gray-50'}">
+            <div class="text-xs font-semibold ${m.total > 0 ? 'text-emerald-700' : 'text-gray-400'} mb-1">${m.month}월</div>
+            <div class="text-xs font-bold ${m.total > 0 ? 'text-emerald-600' : 'text-gray-300'} ${amountHidden?'amount-hide':''}">${m.total > 0 ? fmt(m.total) : '-'}</div>
+            ${m.items.length > 0 ? `<div class="text-xs text-gray-400 mt-0.5 truncate" title="${m.items.map(i=>i.name).join(', ')}">${m.items.map(i=>i.name).slice(0,2).join(', ')}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- 배당 종목 관리 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">배당 종목</span>
+        <button onclick="openDivModal()" class="btn btn-secondary text-xs"><i class="fas fa-plus mr-1"></i>추가</button>
+      </div>
+      ${records.map(r => {
+        const monthly = r.div_per_share * r.quantity / r.interval_months;
+        return `
+          <div class="flex items-center justify-between py-2.5 border-b border-gray-50 cursor-pointer" onclick="openEditDiv(${JSON.stringify(r).replace(/"/g,'&quot;')})">
+            <div>
+              <div class="font-medium text-sm text-gray-800">${r.name}</div>
+              <div class="text-xs text-gray-400">${r.freq}배당 · ${r.start_month}월 시작 · 주당 ${r.div_per_share}원 × ${r.quantity}주</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-emerald-600 text-sm ${amountHidden?'amount-hide':''}">${fmt(monthly)}/월</div>
+              <div class="text-xs text-gray-400 ${amountHidden?'amount-hide':''}">${fmt(monthly * 12)}/년</div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function saveDivGoal() {
+  const target = parseInt(document.getElementById('divTargetInput').value);
+  if (!target) return;
+  await fetch(`${API}/api/dividends/goal`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target_monthly: target }) });
+  renderDividend();
+}
+
+// 배당 종목 모달
+function openDivModal() {
+  document.getElementById('divModalTitle').textContent = '배당 종목 추가';
+  document.getElementById('divId').value = '';
+  document.getElementById('divName').value = '';
+  document.getElementById('divFreq').value = '월';
+  document.getElementById('divStart').value = '1';
+  document.getElementById('divPerShare').value = '';
+  document.getElementById('divQty').value = '';
+  document.getElementById('deleteDivBtn').classList.add('hidden');
+  openModal('divModal');
+}
+
+function openEditDiv(d) {
+  document.getElementById('divModalTitle').textContent = '배당 종목 수정';
+  document.getElementById('divId').value = d.id;
+  document.getElementById('divName').value = d.name;
+  document.getElementById('divFreq').value = d.freq;
+  document.getElementById('divStart').value = d.start_month;
+  document.getElementById('divPerShare').value = d.div_per_share;
+  document.getElementById('divQty').value = d.quantity;
+  document.getElementById('deleteDivBtn').classList.remove('hidden');
+  openModal('divModal');
+}
+
+async function saveDiv() {
+  const id = document.getElementById('divId').value;
+  const freq = document.getElementById('divFreq').value;
+  const intervalMap = { '월': 1, '분기': 3, '반기': 6, '연': 12 };
+  const body = {
+    name: document.getElementById('divName').value,
+    freq,
+    start_month: parseInt(document.getElementById('divStart').value),
+    interval_months: intervalMap[freq] || 1,
+    div_per_share: document.getElementById('divPerShare').value,
+    quantity: document.getElementById('divQty').value,
+  };
+  if (!body.name) { alert('종목명은 필수입니다'); return; }
+  if (id) {
+    await fetch(`${API}/api/dividends/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/api/dividends`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  closeModal('divModal');
+  renderDividend();
+}
+
+async function deleteDiv() {
+  const id = document.getElementById('divId').value;
+  if (!id || !confirm('삭제하시겠습니까?')) return;
+  await fetch(`${API}/api/dividends/${id}`, { method: 'DELETE' });
+  closeModal('divModal');
+  renderDividend();
+}
+
+// ─── 예산/고정지출 ──────────────────────────────────────────
+async function renderBudget() {
+  const [stats, fees] = await Promise.all([
+    fetch(`${API}/api/stats/monthly?month=${currentMonth}`).then(r => r.json()),
+    fetch(`${API}/api/fixed-expenses`).then(r => r.json()),
+  ]);
+  
+  const el = document.getElementById('budget-content');
+  
+  // 카테고리별 실지출 매핑
+  const actualMap = {};
+  stats.byCat.forEach(r => actualMap[r.category] = r.total);
+  
+  el.innerHTML = `
+    <!-- 예산 현황 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">예산 현황 (${currentMonth})</div>
+      ${stats.budgets.length === 0 ? '<p class="text-xs text-gray-400">설정된 예산이 없습니다. 설정에서 카테고리 예산을 추가하세요.</p>' : ''}
+      ${stats.budgets.map(b => {
+        const actual = actualMap[b.name] || 0;
+        const pct = b.monthly_budget > 0 ? Math.min(120, (actual / b.monthly_budget) * 100) : 0;
+        const over = actual > b.monthly_budget;
+        const daily = b.monthly_budget > 0 ? Math.round((b.monthly_budget - actual) / (new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate() - new Date().getDate() + 1)) : 0;
+        return `
+          <div class="mb-4">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="text-sm font-medium text-gray-700">${b.name}</span>
+              <button onclick="editCatBudget(${JSON.stringify(b).replace(/"/g,'&quot;')})" class="text-xs text-indigo-500 hover:text-indigo-700">편집</button>
+            </div>
+            <div class="flex justify-between text-xs text-gray-500 mb-1">
+              <span class="${amountHidden?'amount-hide':''}">${fmt(actual)}원 / ${fmt(b.monthly_budget)}원</span>
+              <span class="${over ? 'text-red-500 font-bold' : 'text-gray-400'}">${pct.toFixed(0)}%</span>
+            </div>
+            <div class="progress-bar mb-1">
+              <div class="progress-fill" style="width:${Math.min(100, pct)}%; background:${over ? '#ef4444' : pct > 80 ? '#f59e0b' : '#4f46e5'}"></div>
+            </div>
+            ${over 
+              ? `<div class="text-xs text-red-500">⚠️ ${fmt(actual - b.monthly_budget)}원 초과</div>` 
+              : `<div class="text-xs text-gray-400">남은 예산 <span class="${amountHidden?'amount-hide':''}">${fmt(b.monthly_budget - actual)}</span>원 · 오늘부터 일 <span class="${amountHidden?'amount-hide':''}">${fmt(Math.max(0, daily))}</span>원 가능</div>`
+            }
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- 고정지출 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">고정지출</span>
+        <div class="flex gap-2">
+          <span class="text-xs text-gray-400">합계: <span class="${amountHidden?'amount-hide':''}">${fmt(fees.filter(f=>f.active).reduce((s,f)=>s+f.monthly_amount,0))}</span>원</span>
+          <button onclick="openFeModal()" class="btn btn-secondary text-xs"><i class="fas fa-plus mr-1"></i>추가</button>
+        </div>
+      </div>
+      ${fees.map(f => `
+        <div class="flex items-center gap-3 py-2.5 border-b border-gray-50 cursor-pointer" onclick="openEditFe(${JSON.stringify(f).replace(/"/g,'&quot;')})">
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium ${f.active ? 'text-gray-800' : 'text-gray-400'}">${f.name}</span>
+              ${!f.active ? '<span class="badge" style="background:#f1f5f9;color:#94a3b8">비활성</span>' : ''}
+            </div>
+            <div class="text-xs text-gray-400">${f.payment_method || ''} ${f.day_of_month ? `· 매월 ${f.day_of_month}일` : ''}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-sm ${f.active ? 'text-gray-800' : 'text-gray-400'} ${amountHidden?'amount-hide':''}">${fmt(f.monthly_amount)}원</div>
+            ${f.adjust_amount ? `<div class="text-xs text-emerald-500 ${amountHidden?'amount-hide':''}">할인 -${fmt(f.adjust_amount)}</div>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// 카테고리 예산 편집
+async function editCatBudget(cat) {
+  const newBudget = prompt(`[${cat.name}] 예산 금액 (원):`, cat.monthly_budget);
+  if (newBudget === null) return;
+  const catList = await fetch(`${API}/api/categories`).then(r => r.json());
+  const found = catList.find(c => c.name === cat.name && c.type === '지출');
+  if (!found) return;
+  await fetch(`${API}/api/categories/${found.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...found, monthly_budget: parseInt(newBudget) || 0 })
+  });
+  renderBudget();
+}
+
+// 고정지출 모달
+function openFeModal() {
+  document.getElementById('feId').value = '';
+  document.getElementById('feName').value = '';
+  document.getElementById('feBase').value = '';
+  document.getElementById('feAdj').value = 0;
+  document.getElementById('feMon').value = '';
+  document.getElementById('feDay').value = '';
+  document.getElementById('feNote').value = '';
+  openModal('feModal');
+}
+
+function openEditFe(f) {
+  document.getElementById('feId').value = f.id;
+  document.getElementById('feName').value = f.name;
+  document.getElementById('feBase').value = f.base_amount;
+  document.getElementById('feAdj').value = f.adjust_amount || 0;
+  document.getElementById('feMon').value = f.monthly_amount;
+  document.getElementById('feDay').value = f.day_of_month || '';
+  document.getElementById('feNote').value = f.note || '';
+  openModal('feModal');
+}
+
+async function saveFe() {
+  const id = document.getElementById('feId').value;
+  const body = {
+    name: document.getElementById('feName').value,
+    base_amount: parseInt(document.getElementById('feBase').value) || 0,
+    adjust_amount: parseInt(document.getElementById('feAdj').value) || 0,
+    monthly_amount: parseInt(document.getElementById('feMon').value) || 0,
+    day_of_month: parseInt(document.getElementById('feDay').value) || null,
+    note: document.getElementById('feNote').value,
+    active: 1,
+  };
+  if (!body.name) { alert('항목명은 필수입니다'); return; }
+  if (id) {
+    await fetch(`${API}/api/fixed-expenses/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/api/fixed-expenses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  closeModal('feModal');
+  renderBudget();
+}
+
+async function deleteFe() {
+  const id = document.getElementById('feId').value;
+  if (!id || !confirm('삭제하시겠습니까?')) return;
+  await fetch(`${API}/api/fixed-expenses/${id}`, { method: 'DELETE' });
+  closeModal('feModal');
+  renderBudget();
+}
+
+// ─── 월마감 리포트 ───────────────────────────────────────────
+async function openMonthReport() {
+  const data = await fetch(`${API}/api/report/monthly?month=${currentMonth}`).then(r => r.json());
+  
+  const el = document.getElementById('reportContent');
+  const savingRate = data.income > 0 ? ((data.savings + data.invest) / data.income * 100).toFixed(1) : 0;
+  
+  el.innerHTML = `
+    <div class="text-sm text-gray-500 mb-4">${currentMonth} 결산</div>
     <div class="grid grid-cols-2 gap-3 mb-4">
-      <div><label class="text-xs text-gray-500 mb-1 block">지급 시작월 (1~12)</label><input type="number" id="divStartMonth" min="1" max="12" /></div>
-      <div><label class="text-xs text-gray-500 mb-1 block">간격 (개월)</label><input type="number" id="divInterval" min="1" max="12" /></div>
+      <div class="bg-emerald-50 rounded-xl p-3">
+        <div class="text-xs text-emerald-600 mb-1">수입</div>
+        <div class="font-bold text-emerald-700 ${amountHidden?'amount-hide':''}">${fmt(data.income)}</div>
+        <div class="text-xs ${data.income_change >= 0 ? 'text-emerald-500' : 'text-red-400'} ${amountHidden?'amount-hide':''}">${fmtChange(data.income_change)} vs 전월</div>
+      </div>
+      <div class="bg-red-50 rounded-xl p-3">
+        <div class="text-xs text-red-500 mb-1">지출</div>
+        <div class="font-bold text-red-600 ${amountHidden?'amount-hide':''}">${fmt(data.expense)}</div>
+        <div class="text-xs ${data.expense_change <= 0 ? 'text-emerald-500' : 'text-red-400'} ${amountHidden?'amount-hide':''}">${fmtChange(data.expense_change)} vs 전월</div>
+      </div>
+      <div class="bg-blue-50 rounded-xl p-3">
+        <div class="text-xs text-blue-500 mb-1">저축</div>
+        <div class="font-bold text-blue-600 ${amountHidden?'amount-hide':''}">${fmt(data.savings)}</div>
+      </div>
+      <div class="bg-amber-50 rounded-xl p-3">
+        <div class="text-xs text-amber-600 mb-1">투자</div>
+        <div class="font-bold text-amber-600 ${amountHidden?'amount-hide':''}">${fmt(data.invest)}</div>
+      </div>
     </div>
-    <div class="flex gap-2">
-      <button onclick="closeDivModal()" class="btn-secondary flex-1">취소</button>
-      <button onclick="saveDiv()" class="btn-primary flex-1">저장</button>
+    <div class="bg-indigo-50 rounded-xl p-3 mb-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <div class="text-xs text-indigo-600 mb-1">순현금흐름</div>
+          <div class="font-bold text-lg ${data.netFlow >= 0 ? 'text-indigo-700' : 'text-red-600'} ${amountHidden?'amount-hide':''}">${fmtChange(data.netFlow)}원</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-indigo-500 mb-1">저축률</div>
+          <div class="font-bold text-indigo-700">${savingRate}%</div>
+        </div>
+      </div>
     </div>
-    <input type="hidden" id="divId" value="">
-  </div>
-</div>
+    ${data.overBudget.length > 0 ? `
+    <div class="mb-4">
+      <div class="text-sm font-semibold text-red-600 mb-2">⚠️ 예산 초과 카테고리</div>
+      ${data.overBudget.map(b => `
+        <div class="flex justify-between text-sm py-1">
+          <span>${b.category || b.name}</span>
+          <span class="text-red-500 font-medium ${amountHidden?'amount-hide':''}">예산 ${fmt(b.budget)} 초과</span>
+        </div>
+      `).join('')}
+    </div>` : '<div class="text-emerald-600 text-sm mb-3">✅ 이번 달 예산 초과 없음!</div>'}
+    <div>
+      <div class="text-sm font-semibold text-gray-700 mb-2">TOP 지출 카테고리</div>
+      ${data.topCats.slice(0, 5).map((c, i) => `
+        <div class="flex items-center justify-between py-1.5 border-b border-gray-50">
+          <div class="flex items-center gap-2">
+            <span class="text-gray-400 text-sm">${i+1}</span>
+            <span class="text-sm">${c.category}</span>
+          </div>
+          <span class="font-medium text-sm text-red-500 ${amountHidden?'amount-hide':''}">${fmt(c.total)}원</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  
+  openModal('reportModal');
+}
 
-<!-- 계좌 모달 -->
-<div id="accModal" class="modal-overlay">
-  <div class="modal-box">
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg">계좌 관리</h3>
-      <button onclick="closeAccModal()" class="w-8 h-8 flex items-center justify-center text-gray-400">
-        <i class="fas fa-times"></i>
-      </button>
+// ─── 설정 ────────────────────────────────────────────────────
+async function renderSettings() {
+  await loadSettings();
+  const [cats, pms] = await Promise.all([
+    fetch(`${API}/api/categories`).then(r => r.json()),
+    fetch(`${API}/api/payment-methods`).then(r => r.json()),
+  ]);
+  
+  const el = document.getElementById('settings-content');
+  el.innerHTML = `
+    <!-- 보안 설정 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">🔒 보안</div>
+      <div class="flex items-center justify-between py-2.5 border-b border-gray-50">
+        <div>
+          <div class="text-sm text-gray-700">PIN 잠금</div>
+          <div class="text-xs text-gray-400">앱 진입 시 PIN 입력 요구</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" ${settings.pin_enabled ? 'checked' : ''} onchange="togglePin(this)" class="sr-only peer">
+            <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+          ${settings.pin_enabled ? `<button onclick="openPinSetModal()" class="text-xs text-indigo-500">변경</button>` : `<button onclick="openPinSetModal()" class="text-xs text-indigo-500">설정</button>`}
+        </div>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <div>
+          <div class="text-sm text-gray-700">금액 숨김</div>
+          <div class="text-xs text-gray-400">헤더의 눈 아이콘으로도 토글</div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" ${amountHidden ? 'checked' : ''} onchange="toggleAmountHide()" class="sr-only peer">
+          <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+        </label>
+      </div>
     </div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">금융기관</label><input type="text" id="accInstitution" placeholder="예: 우리은행" /></div>
-    <div class="mb-3"><label class="text-xs text-gray-500 mb-1 block">별칭 (목적)</label><input type="text" id="accNickname" placeholder="예: 생활비 통장" /></div>
-    <div class="grid grid-cols-2 gap-3 mb-3">
-      <div><label class="text-xs text-gray-500 mb-1 block">현재잔액 (원)</label><input type="number" id="accBalance" /></div>
-      <div><label class="text-xs text-gray-500 mb-1 block">연이율 (%)</label><input type="number" id="accRate" step="0.01" placeholder="0" /></div>
-    </div>
-    <div class="mb-4"><label class="text-xs text-gray-500 mb-1 block">비고</label><input type="text" id="accNote" /></div>
-    <div class="flex gap-2">
-      <button onclick="closeAccModal()" class="btn-secondary flex-1">취소</button>
-      <button onclick="saveAcc()" class="btn-primary flex-1">저장</button>
-    </div>
-    <input type="hidden" id="accId" value="">
-  </div>
-</div>
 
-<script src="/static/app.js"></script>
+    <!-- 백업/복원 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">💾 백업 / 복원</div>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button onclick="downloadBackup()" class="btn btn-secondary text-sm"><i class="fas fa-download mr-1"></i>JSON 백업</button>
+        <button onclick="document.getElementById('restoreInput').click()" class="btn btn-secondary text-sm"><i class="fas fa-upload mr-1"></i>JSON 복원</button>
+        <button onclick="downloadCsv()" class="btn btn-secondary text-sm"><i class="fas fa-file-csv mr-1"></i>CSV 내보내기</button>
+        <button onclick="document.getElementById('xlsxInput').click()" class="btn btn-secondary text-sm"><i class="fas fa-file-excel mr-1"></i>Excel 가져오기</button>
+      </div>
+      <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreBackup(this)" />
+      <input type="file" id="xlsxInput" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)" />
+      <p class="text-xs text-gray-400">백업 파일을 정기적으로 저장해두세요. Excel import는 '내역' 시트를 읽습니다.</p>
+    </div>
+
+    <!-- KIS API 설정 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">📡 한국투자증권 API (선택)</div>
+      <div class="grid gap-2">
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block">모드</label>
+          <select id="kisMode" onchange="updateKisSettings()">
+            <option value="mock" ${settings.kis_mode==='mock'?'selected':''}>모의투자</option>
+            <option value="real" ${settings.kis_mode==='real'?'selected':''}>실전투자</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block">App Key</label>
+          <input type="text" id="kisAppKey" value="${settings.kis_app_key || ''}" placeholder="App Key" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block">App Secret</label>
+          <input type="password" id="kisAppSecret" value="${settings.kis_app_secret || ''}" placeholder="App Secret" />
+        </div>
+        <button onclick="saveKisSettings()" class="btn btn-primary text-sm">저장</button>
+      </div>
+      <p class="text-xs text-gray-400 mt-2">KIS API는 국내주식 실시간 가격 조회에 사용됩니다. 해외주식은 Yahoo Finance (무료) 사용.</p>
+    </div>
+
+    <!-- 카테고리 관리 -->
+    <div class="card mb-3">
+      <div class="font-semibold text-gray-800 text-sm mb-3">📂 카테고리</div>
+      ${['지출','수입','저축','투자','이체'].map(type => `
+        <div class="mb-3">
+          <div class="text-xs font-semibold text-gray-500 mb-1">${type}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${cats.filter(c => c.type === type).map(c => `
+              <span class="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full cursor-pointer hover:bg-indigo-50 hover:text-indigo-600" onclick="editCategory(${JSON.stringify(c).replace(/"/g,'&quot;')})">${c.name}${c.monthly_budget > 0 ? ` (${(c.monthly_budget/1000).toFixed(0)}K)` : ''}</span>
+            `).join('')}
+            <button onclick="addCategory('${type}')" class="text-xs bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full hover:bg-indigo-100">+ 추가</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- 결제수단 -->
+    <div class="card mb-3">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-semibold text-gray-800 text-sm">💳 결제수단</span>
+        <button onclick="addPaymentMethod()" class="btn btn-secondary text-xs"><i class="fas fa-plus mr-1"></i>추가</button>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${pms.map(p => `
+          <span class="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full cursor-pointer hover:bg-red-50 hover:text-red-500" onclick="deletePaymentMethod(${p.id}, '${p.name}')">${p.name} ×</span>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+async function togglePin(cb) {
+  settings.pin_enabled = cb.checked ? 1 : 0;
+  if (cb.checked && !settings.pin_hash) {
+    openPinSetModal();
+  } else {
+    await saveSettings();
+  }
+}
+
+async function saveSettings() {
+  await fetch(`${API}/api/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings)
+  });
+}
+
+async function saveKisSettings() {
+  settings.kis_mode = document.getElementById('kisMode').value;
+  settings.kis_app_key = document.getElementById('kisAppKey').value;
+  settings.kis_app_secret = document.getElementById('kisAppSecret').value;
+  await saveSettings();
+  alert('KIS API 설정이 저장되었습니다');
+}
+
+function updateKisSettings() {}
+
+// 카테고리 관리
+async function addCategory(type) {
+  const name = prompt(`[${type}] 새 카테고리 이름:`);
+  if (!name) return;
+  await fetch(`${API}/api/categories`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, type, large_class: type, monthly_budget: 0 })
+  });
+  await loadCategories();
+  renderSettings();
+}
+
+async function editCategory(c) {
+  const action = prompt(`[${c.name}] 수정: 이름 입력 (삭제: "삭제")`, c.name);
+  if (action === null) return;
+  if (action === '삭제') {
+    if (!confirm(`'${c.name}' 카테고리를 삭제하시겠습니까?`)) return;
+    await fetch(`${API}/api/categories/${c.id}`, { method: 'DELETE' });
+  } else {
+    const budget = c.type === '지출' ? (prompt(`예산 금액 (원, 0 = 없음):`, c.monthly_budget) ?? c.monthly_budget) : c.monthly_budget;
+    await fetch(`${API}/api/categories/${c.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...c, name: action, monthly_budget: parseInt(budget) || 0 })
+    });
+  }
+  await loadCategories();
+  renderSettings();
+}
+
+// 결제수단 관리
+async function addPaymentMethod() {
+  const name = prompt('새 결제수단 이름:');
+  if (!name) return;
+  await fetch(`${API}/api/payment-methods`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  await loadPaymentMethods();
+  renderSettings();
+}
+
+async function deletePaymentMethod(id, name) {
+  if (!confirm(`'${name}' 결제수단을 삭제하시겠습니까?`)) return;
+  await fetch(`${API}/api/payment-methods/${id}`, { method: 'DELETE' });
+  await loadPaymentMethods();
+  renderSettings();
+}
+
+// 백업/복원
+function downloadBackup() {
+  window.location.href = `${API}/api/backup`;
+}
+
+function downloadCsv() {
+  window.location.href = `${API}/api/export/csv?month=${currentMonth}`;
+}
+
+async function restoreBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!confirm(`백업 파일(${data.exported_at})을 복원하면 현재 데이터가 덮어씌워집니다. 계속하시겠습니까?`)) {
+      input.value = ''; return;
+    }
+    const r = await fetch(`${API}/api/restore`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await r.json();
+    if (result.success) {
+      alert('✅ 복원이 완료되었습니다!');
+      await Promise.all([loadCategories(), loadPaymentMethods(), loadAccounts()]);
+      refreshCurrentPage();
+    } else {
+      alert('복원 실패: ' + (result.error || '알 수 없는 오류'));
+    }
+  } catch (e) {
+    alert('파일 읽기 오류: ' + e.message);
+  }
+  input.value = '';
+}
+
+async function importExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  try {
+    const r = await fetch(`${API}/api/import/excel`, { method: 'POST', body: formData });
+    const result = await r.json();
+    if (result.success) {
+      alert(`✅ Excel 가져오기 완료!\n거래: ${result.results.transactions}건`);
+      refreshCurrentPage();
+    } else {
+      alert('가져오기 실패: ' + (result.error || '알 수 없는 오류'));
+    }
+  } catch (e) {
+    alert('가져오기 오류: ' + e.message);
+  }
+  input.value = '';
+}
+</script>
 </body>
 </html>

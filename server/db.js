@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   status TEXT DEFAULT '확정',  -- 확정|정산대기|환불예정|환불완료
   counterpart TEXT,
   note TEXT,
+  from_account TEXT,           -- 이체/저축/투자 출금 계좌
+  to_account TEXT,             -- 이체/저축/투자 입금 계좌
   is_recurring INTEGER DEFAULT 0,
   recurring_id INTEGER,
   created_at TEXT DEFAULT (datetime('now','localtime')),
@@ -71,6 +73,20 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_tx_type ON transactions(type);
 CREATE INDEX IF NOT EXISTS idx_tx_category ON transactions(category);
+
+-- 앱 설정
+CREATE TABLE IF NOT EXISTS app_settings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pin_enabled INTEGER DEFAULT 0,
+  pin_hash TEXT,
+  amount_hidden INTEGER DEFAULT 0,
+  dark_mode INTEGER DEFAULT 0,
+  kis_mode TEXT DEFAULT 'mock',
+  kis_app_key TEXT DEFAULT '',
+  kis_app_secret TEXT DEFAULT '',
+  kis_token TEXT DEFAULT '',
+  kis_token_expires TEXT DEFAULT ''
+);
 
 -- 고정지출 / 반복 거래
 CREATE TABLE IF NOT EXISTS fixed_expenses (
