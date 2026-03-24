@@ -3,11 +3,134 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import multer from 'multer';
+import fs from 'fs';
 import db from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = 3000;
+
+// ─── 자동 백업 ──────────────────────────────────────────────
+
+// AI Drive는 읽기 전용이므로 로컬 백업 사용
+const BACKUPS_DIR = path.join(__dirname, '../data/backups');
+const DB_PATH = path.join(__dirname, '../data/asset.db');
+const BACKUP_LOG_PATH = path.join(__dirname, '../data/backup_log.json');
+
+// 백업 디렉토리 생성
+if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+
+// 백업 로그 읽기/쓰기
+function readBackupLog() {
+  try {
+    if (fs.existsSync(BACKUP_LOG_PATH)) {
+      return JSON.parse(fs.readFileSync(BACKUP_LOG_PATH, 'utf8'));
+    }
+  } catch (e) {}
+  return { last_backup: null, last_backup_file: null, count: 0 };
+}
+
+function writeBackupLog(info) {
+  try { fs.writeFileSync(BACKUP_LOG_PATH, JSON.stringify(info, null, 2)); } catch (e) {}
+}
+
+// 실제 백업 실행 함수
+function doBackup(trigger = 'auto') {
+  try {
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
+    const filename = `asset_backup_${dateStr}_${timeStr}.db`;
+    const destPath = path.join(BACKUPS_DIR, filename);
+
+    // SQLite WAL 체크포인트 (최신 데이터 반영)
+    try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch(e) {}
+
+    // DB 파일 복사
+    fs.copyFileSync(DB_PATH, destPath);
+
+    // 오래된 백업 정리 (최근 10개만 유지)
+    const files = fs.readdirSync(BACKUPS_DIR)
+      .filter(f => f.startsWith('asset_backup_') && f.endsWith('.db'))
+      .sort().reverse();
+    if (files.length > 10) {
+      files.slice(10).forEach(f => {
+        try { fs.unlinkSync(path.join(BACKUPS_DIR, f)); } catch(e) {}
+      });
+    }
+
+    const fileSizeKB = Math.round(fs.statSync(destPath).size / 1024);
+    const log = {
+      last_backup: now.toISOString(),
+      last_backup_file: filename,
+      trigger,
+      count: (readBackupLog().count || 0) + 1,
+      file_size: fileSizeKB + 'KB'
+    };
+    writeBackupLog(log);
+
+    console.log(`✅ 자동 백업 완료: ${filename} (${fileSizeKB}KB, 트리거: ${trigger})`);
+    return { success: true, ...log };
+  } catch (e) {
+    console.error('❌ 백업 실패:', e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// 자동 백업 스케줄러
+function scheduleBackup() {
+  // 다음 자정까지 남은 시간 계산
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 5, 0);
+  const msUntilMidnight = midnight - now;
+
+  // 자정에 백업
+  setTimeout(() => {
+    doBackup('daily-midnight');
+    setInterval(() => doBackup('daily-midnight'), 24 * 60 * 60 * 1000);
+  }, msUntilMidnight);
+
+  // 6시간마다 백업
+  setInterval(() => doBackup('periodic-6h'), 6 * 60 * 60 * 1000);
+
+  console.log(`📅 자동 백업 스케줄 등록 (자정까지 ${Math.round(msUntilMidnight/1000/60)}분, 6시간 간격)`);
+}
+
+// 서버 시작 후 3초 뒤 첫 백업
+setTimeout(() => doBackup('startup'), 3000);
+scheduleBackup();
+
+// 백업 상태 조회
+app.get('/api/backup/status', (req, res) => {
+  const log = readBackupLog();
+  let files = [];
+  try {
+    files = fs.readdirSync(BACKUPS_DIR)
+      .filter(f => f.startsWith('asset_backup_') && f.endsWith('.db'))
+      .sort().reverse()
+      .map(f => {
+        const stat = fs.statSync(path.join(BACKUPS_DIR, f));
+        return { name: f, size: Math.round(stat.size / 1024) + 'KB', mtime: stat.mtime.toISOString() };
+      });
+  } catch (e) {}
+  res.json({ ...log, files });
+});
+
+// 즉시 백업 (수동)
+app.post('/api/backup/now', (req, res) => {
+  res.json(doBackup('manual'));
+});
+
+// 백업 파일 다운로드
+app.get('/api/backup/download/:filename', (req, res) => {
+  const filename = path.basename(req.params.filename); // 경로 탐색 방지
+  const filePath = path.join(BACKUPS_DIR, filename);
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: '파일 없음' });
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.sendFile(filePath);
+});
+
 const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(cors());
@@ -21,7 +144,7 @@ app.get('/api/transactions', (req, res) => {
   const { month, type, category, keyword, status, payment_method, limit = 300, offset = 0 } = req.query;
   let sql = 'SELECT * FROM transactions WHERE 1=1';
   const params = [];
-  if (month) { sql += ' AND strftime("%Y-%m", date) = ?'; params.push(month); }
+  if (month) { sql += " AND strftime('%Y-%m', date) = ?"; params.push(month); }
   if (type) { sql += ' AND type = ?'; params.push(type); }
   if (category) { sql += ' AND category = ?'; params.push(category); }
   if (status) { sql += ' AND status = ?'; params.push(status); }
@@ -669,7 +792,7 @@ app.get('/api/export/csv', (req, res) => {
   const { month } = req.query;
   let sql = 'SELECT * FROM transactions ORDER BY date DESC';
   const params = [];
-  if (month) { sql = 'SELECT * FROM transactions WHERE strftime("%Y-%m", date) = ? ORDER BY date DESC'; params.push(month); }
+  if (month) { sql = "SELECT * FROM transactions WHERE strftime('%Y-%m', date) = ? ORDER BY date DESC"; params.push(month); }
   
   const rows = db.prepare(sql).all(...params);
   const header = 'id,date,type,large_class,category,content,amount,payment_method,tag,status,counterpart,note\n';
