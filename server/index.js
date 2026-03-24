@@ -613,6 +613,7 @@ app.get('/api/backup', (req, res) => {
     dividend_goals: db.prepare('SELECT * FROM dividend_goals').all(),
     dividend_records: db.prepare('SELECT * FROM dividend_records').all(),
     asset_snapshots: db.prepare('SELECT * FROM asset_snapshots').all(),
+    savings_goals: db.prepare('SELECT * FROM savings_goals').all(),
   };
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename=asset_backup_${new Date().toISOString().slice(0,10)}.json`);
@@ -641,7 +642,7 @@ app.post('/api/restore', (req, res) => {
       // 복원
       const tables = ['accounts', 'categories', 'payment_methods', 'fixed_expenses',
                       'transactions', 'investments', 'dividends', 'dividend_goals',
-                      'dividend_records', 'asset_snapshots'];
+                      'dividend_records', 'asset_snapshots', 'savings_goals'];
       
       for (const table of tables) {
         if (!data[table] || data[table].length === 0) continue;
@@ -795,6 +796,317 @@ app.get('/api/report/monthly', (req, res) => {
     topCats,
     overBudget,
   });
+});
+
+// ─── 고정지출 자동 거래 생성 API ─────────────────────────────
+
+// 특정 월의 고정지출을 거래 내역으로 일괄 생성
+app.post('/api/fixed-expenses/apply', (req, res) => {
+  const { month } = req.body; // YYYY-MM
+  if (!month) return res.status(400).json({ error: 'month 필요' });
+
+  const fixedList = db.prepare('SELECT * FROM fixed_expenses WHERE active=1').all();
+  if (!fixedList.length) return res.json({ count: 0, message: '활성 고정지출 없음' });
+
+  let count = 0;
+  const [y, m] = month.split('-').map(Number);
+
+  const insertTx = db.transaction(() => {
+    for (const fe of fixedList) {
+      const day = fe.day_of_month || 1;
+      const maxDay = new Date(y, m, 0).getDate();
+      const actualDay = Math.min(day, maxDay);
+      const date = `${month}-${String(actualDay).padStart(2, '0')}`;
+
+      // 이미 이 고정지출로 해당 월에 생성된 거래가 있는지 확인 (is_recurring=1, content 일치)
+      const exists = db.prepare(`
+        SELECT id FROM transactions 
+        WHERE strftime('%Y-%m', date) = ? AND is_recurring = 1 AND content = ? AND type = '지출'
+      `).get(month, fe.name);
+      if (exists) continue;
+
+      const amount = fe.monthly_amount || fe.base_amount;
+      if (!amount || amount <= 0) continue;
+
+      db.prepare(`
+        INSERT INTO transactions (date, type, large_class, category, content, amount, payment_method, tag, status, is_recurring)
+        VALUES (?, '지출', '구독', '구독/고정', ?, ?, ?, '#고정', '확정', 1)
+      `).run(date, fe.name, amount, fe.payment_method);
+
+      // 계좌 잔액 반영
+      if (fe.payment_method) {
+        db.prepare(`UPDATE accounts SET balance = balance - ? WHERE nickname = ?`).run(amount, fe.payment_method);
+      }
+      count++;
+    }
+  });
+  insertTx();
+
+  res.json({ success: true, count, month });
+});
+
+// 특정 월에 이미 적용된 고정지출 목록 확인
+app.get('/api/fixed-expenses/status', (req, res) => {
+  const { month } = req.query;
+  if (!month) return res.status(400).json({ error: 'month 필요' });
+
+  const fixedList = db.prepare('SELECT * FROM fixed_expenses WHERE active=1').all();
+  const applied = db.prepare(`
+    SELECT content FROM transactions 
+    WHERE strftime('%Y-%m', date) = ? AND is_recurring = 1 AND type = '지출'
+  `).all(month).map(r => r.content);
+
+  const status = fixedList.map(fe => ({
+    ...fe,
+    applied: applied.includes(fe.name)
+  }));
+
+  res.json({ month, status, applied_count: applied.length, total: fixedList.length });
+});
+
+// ─── 투자 거래 내역 API ───────────────────────────────────────
+
+app.get('/api/investment-transactions', (req, res) => {
+  const { investment_id, year } = req.query;
+  let sql = `
+    SELECT it.*, i.name as inv_name_ref, i.ticker 
+    FROM investment_transactions it
+    LEFT JOIN investments i ON it.investment_id = i.id
+    WHERE 1=1
+  `;
+  const params = [];
+  if (investment_id) { sql += ' AND it.investment_id = ?'; params.push(investment_id); }
+  if (year) { sql += " AND strftime('%Y', it.date) = ?"; params.push(year); }
+  sql += ' ORDER BY it.date DESC, it.id DESC';
+  res.json(db.prepare(sql).all(...params));
+});
+
+app.post('/api/investment-transactions', (req, res) => {
+  const { date, investment_id, inv_name, inv_type, account, action, quantity, price, amount, note } = req.body;
+  const r = db.prepare(`
+    INSERT INTO investment_transactions (date, investment_id, inv_name, inv_type, account, action, quantity, price, amount, note)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(date, investment_id || null, inv_name, inv_type, account, action || '매수',
+    parseFloat(quantity) || 0, parseFloat(price) || 0, parseInt(amount) || 0, note);
+
+  // 투자 종목의 수량/평균단가 업데이트
+  if (investment_id) {
+    const inv = db.prepare('SELECT * FROM investments WHERE id=?').get(investment_id);
+    if (inv) {
+      const act = action || '매수';
+      let newQty = inv.quantity;
+      let newAvg = inv.avg_price;
+      if (act === '매수') {
+        const totalCost = inv.avg_price * inv.quantity + parseFloat(price) * parseFloat(quantity);
+        newQty = inv.quantity + parseFloat(quantity);
+        newAvg = newQty > 0 ? totalCost / newQty : 0;
+      } else if (act === '매도') {
+        newQty = Math.max(0, inv.quantity - parseFloat(quantity));
+        // 평균단가는 유지
+      }
+      db.prepare('UPDATE investments SET quantity=?, avg_price=? WHERE id=?').run(newQty, newAvg, investment_id);
+    }
+  }
+
+  res.json({ id: r.lastInsertRowid });
+});
+
+app.delete('/api/investment-transactions/:id', (req, res) => {
+  db.prepare('DELETE FROM investment_transactions WHERE id=?').run(req.params.id);
+  res.json({ success: true });
+});
+
+// ─── 저축 목표 API ───────────────────────────────────────────
+
+app.get('/api/savings-goals', (req, res) => {
+  const goals = db.prepare('SELECT * FROM savings_goals ORDER BY created_at DESC').all();
+  // 현재 저축 거래 합계 계산하여 progress 추가
+  const result = goals.map(g => {
+    const saved = db.prepare(`
+      SELECT COALESCE(SUM(amount), 0) as total FROM transactions 
+      WHERE type='저축' AND category=? AND date >= ?
+    `).get(g.category || '적금', g.start_date || '2020-01-01')?.total || 0;
+    const current_amount = g.current_amount || saved;
+    const progress = g.target_amount > 0 ? Math.min(100, (current_amount / g.target_amount * 100)) : 0;
+    const remaining = Math.max(0, g.target_amount - current_amount);
+    const monthsLeft = g.target_date ? (() => {
+      const now = new Date();
+      const td = new Date(g.target_date);
+      return Math.max(1, (td.getFullYear() - now.getFullYear()) * 12 + td.getMonth() - now.getMonth());
+    })() : null;
+    return { ...g, current_amount, progress: Math.round(progress * 10) / 10, remaining, monthly_needed: monthsLeft ? Math.ceil(remaining / monthsLeft) : null };
+  });
+  res.json(result);
+});
+
+app.post('/api/savings-goals', (req, res) => {
+  const { name, target_amount, current_amount, target_date, category, note, color } = req.body;
+  const r = db.prepare(`
+    INSERT INTO savings_goals (name, target_amount, current_amount, target_date, category, note, color, start_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?, date('now','localtime'))
+  `).run(name, parseInt(target_amount) || 0, parseInt(current_amount) || 0, target_date, category, note, color || '#3b82f6');
+  res.json({ id: r.lastInsertRowid });
+});
+
+app.put('/api/savings-goals/:id', (req, res) => {
+  const { name, target_amount, current_amount, target_date, category, note, color } = req.body;
+  db.prepare(`
+    UPDATE savings_goals SET name=?, target_amount=?, current_amount=?, target_date=?, category=?, note=?, color=? WHERE id=?
+  `).run(name, parseInt(target_amount) || 0, parseInt(current_amount) || 0, target_date, category, note, color, req.params.id);
+  res.json({ success: true });
+});
+
+app.delete('/api/savings-goals/:id', (req, res) => {
+  db.prepare('DELETE FROM savings_goals WHERE id=?').run(req.params.id);
+  res.json({ success: true });
+});
+
+// ─── 미래 현금흐름 예측 API ──────────────────────────────────
+
+app.get('/api/forecast', (req, res) => {
+  const months = parseInt(req.query.months) || 3;
+
+  // 최근 3개월 평균 수입/지출 계산
+  const trends = db.prepare(`
+    SELECT strftime('%Y-%m', date) as month, type, SUM(amount) as total
+    FROM transactions
+    WHERE type IN ('수입','지출','저축','투자') AND date >= date('now', '-3 months')
+    GROUP BY month, type
+    ORDER BY month
+  `).all();
+
+  const byType = {};
+  trends.forEach(r => {
+    if (!byType[r.type]) byType[r.type] = [];
+    byType[r.type].push(r.total);
+  });
+
+  const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+  const avgIncome = avg(byType['수입'] || []);
+  const avgExpense = avg(byType['지출'] || []);
+  const avgSavings = avg(byType['저축'] || []);
+  const avgInvest = avg(byType['투자'] || []);
+
+  // 고정지출 합계
+  const fixedTotal = db.prepare('SELECT COALESCE(SUM(monthly_amount),0) as t FROM fixed_expenses WHERE active=1').get()?.t || 0;
+
+  // 현재 계좌 잔액
+  const cashNow = db.prepare('SELECT COALESCE(SUM(balance),0) as t FROM accounts WHERE active=1').get()?.t || 0;
+
+  const forecast = [];
+  let runningCash = cashNow;
+
+  for (let i = 1; i <= months; i++) {
+    const d = new Date();
+    d.setMonth(d.getMonth() + i);
+    const month = d.toISOString().slice(0, 7);
+    const income = avgIncome;
+    const expense = Math.max(avgExpense, fixedTotal);
+    const savings = avgSavings;
+    const invest = avgInvest;
+    const net = income - expense - savings - invest;
+    runningCash += net;
+    forecast.push({ month, income, expense, savings, invest, net, cumulative_cash: Math.round(runningCash) });
+  }
+
+  res.json({
+    avg_income: avgIncome, avg_expense: avgExpense, avg_savings: avgSavings, avg_invest: avgInvest,
+    fixed_total: fixedTotal, current_cash: cashNow,
+    forecast
+  });
+});
+
+// ─── 연간 결산 API ───────────────────────────────────────────
+
+app.get('/api/report/annual', (req, res) => {
+  const year = req.query.year || new Date().getFullYear().toString();
+
+  // 월별 타입별 합계
+  const monthly = db.prepare(`
+    SELECT strftime('%Y-%m', date) as month, type, SUM(amount) as total, COUNT(*) as cnt
+    FROM transactions
+    WHERE strftime('%Y', date) = ? AND type != '이체'
+    GROUP BY month, type
+    ORDER BY month
+  `).all(year);
+
+  // 카테고리별 연간 합계 (지출)
+  const topCategories = db.prepare(`
+    SELECT category, SUM(amount) as total, COUNT(*) as cnt, AVG(amount) as avg
+    FROM transactions
+    WHERE strftime('%Y', date) = ? AND type = '지출'
+    GROUP BY category ORDER BY total DESC LIMIT 10
+  `).all(year);
+
+  // 결제수단별
+  const byPayment = db.prepare(`
+    SELECT payment_method, SUM(amount) as total, COUNT(*) as cnt
+    FROM transactions
+    WHERE strftime('%Y', date) = ? AND type = '지출' AND payment_method IS NOT NULL
+    GROUP BY payment_method ORDER BY total DESC
+  `).all(year);
+
+  // 연간 합계
+  const totals = db.prepare(`
+    SELECT type, SUM(amount) as total, COUNT(*) as cnt
+    FROM transactions
+    WHERE strftime('%Y', date) = ? AND type != '이체'
+    GROUP BY type
+  `).all(year);
+  const t = {};
+  totals.forEach(r => t[r.type] = { total: r.total, cnt: r.cnt });
+
+  const income = t['수입']?.total || 0;
+  const expense = t['지출']?.total || 0;
+  const savings = t['저축']?.total || 0;
+  const invest = t['투자']?.total || 0;
+  const savingRate = income > 0 ? ((savings + invest) / income * 100).toFixed(1) : 0;
+  const netFlow = income - expense - savings - invest;
+
+  // 월 평균
+  const monthsWithData = [...new Set(monthly.map(r => r.month))].length || 1;
+
+  // 최고/최저 지출 월
+  const monthlyExpense = {};
+  monthly.filter(r => r.type === '지출').forEach(r => monthlyExpense[r.month] = r.total);
+  const expenseMonths = Object.entries(monthlyExpense).sort((a, b) => b[1] - a[1]);
+
+  // 히트맵 데이터 (일별 지출)
+  const heatmap = db.prepare(`
+    SELECT date, SUM(amount) as total
+    FROM transactions
+    WHERE strftime('%Y', date) = ? AND type = '지출'
+    GROUP BY date ORDER BY date
+  `).all(year);
+
+  res.json({
+    year, income, expense, savings, invest, netFlow, savingRate,
+    avg_monthly_income: Math.round(income / monthsWithData),
+    avg_monthly_expense: Math.round(expense / monthsWithData),
+    top_expense_month: expenseMonths[0] ? { month: expenseMonths[0][0], amount: expenseMonths[0][1] } : null,
+    min_expense_month: expenseMonths.at(-1) ? { month: expenseMonths.at(-1)[0], amount: expenseMonths.at(-1)[1] } : null,
+    monthly, topCategories, byPayment, heatmap
+  });
+});
+
+// ─── 자산 스냅샷 자동화 API ──────────────────────────────────
+
+// 이번 달 스냅샷이 없으면 자동 저장
+app.post('/api/assets/auto-snapshot', (req, res) => {
+  const snap_date = new Date().toISOString().slice(0, 7);
+  const existing = db.prepare('SELECT id FROM asset_snapshots WHERE snap_date=?').get(snap_date);
+  
+  if (existing) {
+    return res.json({ success: true, snap_date, created: false, message: '이미 이번 달 스냅샷 존재' });
+  }
+
+  const accounts = db.prepare('SELECT * FROM accounts WHERE active=1').all();
+  const investments = db.prepare('SELECT * FROM investments').all();
+  const cash = accounts.reduce((s, a) => s + (a.balance || 0), 0);
+  const invest = Math.round(investments.reduce((s, i) => s + i.current_price * i.quantity, 0));
+
+  db.prepare('INSERT INTO asset_snapshots (snap_date, cash_total, invest_total, net_assets) VALUES (?,?,?,?)').run(snap_date, cash, invest, cash + invest);
+  res.json({ success: true, snap_date, created: true, cash, invest, net: cash + invest });
 });
 
 // 모든 라우트 → 메인 HTML

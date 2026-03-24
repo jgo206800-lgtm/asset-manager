@@ -174,6 +174,21 @@ CREATE TABLE IF NOT EXISTS asset_snapshots (
   net_assets INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now','localtime'))
 );
+
+-- 저축 목표
+CREATE TABLE IF NOT EXISTS savings_goals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  target_amount INTEGER DEFAULT 0,
+  current_amount INTEGER DEFAULT 0,
+  target_date TEXT,             -- YYYY-MM-DD
+  start_date TEXT,
+  category TEXT,
+  note TEXT,
+  color TEXT DEFAULT '#3b82f6',
+  active INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
 `);
 
 // ─── 시드 데이터 삽입 ─────────────────────────────────────────
