@@ -13,9 +13,10 @@ const PORT = 3000;
 // ─── 자동 백업 ──────────────────────────────────────────────
 
 // AI Drive는 읽기 전용이므로 로컬 백업 사용
-const BACKUPS_DIR = path.join(__dirname, '../data/backups');
-const DB_PATH = path.join(__dirname, '../data/asset.db');
-const BACKUP_LOG_PATH = path.join(__dirname, '../data/backup_log.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '../data');
+const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
+const DB_PATH = path.join(DATA_DIR, 'asset.db');
+const BACKUP_LOG_PATH = path.join(DATA_DIR, 'backup_log.json');
 
 // 백업 디렉토리 생성
 if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });

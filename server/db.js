@@ -3,10 +3,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, '../data/asset.db');
+// Fly.io 볼륨은 /data에 마운트, 로컬은 ../data 사용
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '../data');
+const DB_PATH = path.join(DATA_DIR, 'asset.db');
 
 import fs from 'fs';
-fs.mkdirSync(path.join(__dirname, '../data'), { recursive: true });
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
